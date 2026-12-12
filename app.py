@@ -9,6 +9,9 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
+from archive_v8 import verifier_session
+verifier_session()
+
 # DESIGN
 st.markdown("""
 <style>
@@ -169,6 +172,7 @@ with st.sidebar:
             "Centre opérationnel",
             "Centre de messagerie",
             "Connexions comptables",
+            "Sauvegardes Cloud",
             "Rapports"
         ]
     )
@@ -180,7 +184,7 @@ with st.sidebar:
         ["Demonstration", "Mes fichiers"]
     )
 
-    st.caption("AdminFlow • Version 0.7")
+    st.caption("AdminFlow • Version 0.8")
     st.caption("Prototype de controle administratif")
 
 if page == "Centre documentaire":
@@ -206,6 +210,11 @@ if page == "Centre de messagerie":
 if page == "Connexions comptables":
     from accounting_v7 import afficher_accounting_v7
     afficher_accounting_v7()
+    st.stop()
+
+if page == "Sauvegardes Cloud":
+    from archive_v8 import afficher_archive_v8
+    afficher_archive_v8()
     st.stop()
 
 # IMPORTATION

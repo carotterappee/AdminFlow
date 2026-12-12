@@ -502,7 +502,12 @@ def afficher_controle_v4():
 
     mode = st.radio(
         "Source des données",
-        ["Démonstration", "Mes fichiers"],
+        ["Démonstration", "Mes fichiers"]
+        + (
+            ["Archive restaurée"]
+            if "af8_restored_control" in st.session_state
+            else []
+        ),
         horizontal=True,
         key="v4_source"
     )
@@ -598,6 +603,19 @@ def afficher_controle_v4():
 
             return
 
+    if mode == "Archive restaurée":
+
+        from archive_v8 import unpack_frame
+
+        restored = st.session_state["af8_restored_control"]
+
+        I = unpack_frame(restored["interventions"])
+        F = unpack_frame(restored["factures"])
+
+        st.caption(
+            "Archive restaurée. Contrôle recalculé."
+        )
+
     try:
 
         if len(I) > 5000 or len(F) > 5000:
@@ -652,6 +670,10 @@ def afficher_controle_v4():
         type="primary",
         key="transmission_v05"
     ):
+
+        from archive_v8 import sauvegarde_finance
+
+        sauvegarde_finance(I, F, rapport)
 
         st.session_state["adminflow_v5_rapport"] = {
             "rapport": rapport.copy(),

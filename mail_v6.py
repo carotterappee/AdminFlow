@@ -499,6 +499,17 @@ def afficher_mail_v6():
                 "https://developer.microsoft.com/graph/graph-explorer"
             )
 
+    import os
+
+    if os.environ.get("ADMINFLOW_ENABLE_LIVE") != "1":
+
+        st.info(
+            "Connexions réelles désactivées "
+            "sur cette instance de démonstration."
+        )
+
+        return
+
     fournisseur = st.radio(
         "Fournisseur",
         ["Gmail", "Outlook"],

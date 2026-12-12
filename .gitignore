@@ -1,0 +1,6 @@
+
+.streamlit/secrets.toml
+.env
+.adminflow-backups/
+*.bak
+__pycache__/

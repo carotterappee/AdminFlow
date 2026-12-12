@@ -377,13 +377,25 @@ def afficher_operations_v5():
 
     sources.append("Importer un rapport V0.4")
 
+    if "af8_restored_operations" in st.session_state:
+        sources.insert(0, "Archive restaurée")
+
     source = st.radio(
         "Espace de travail",
         sources,
         horizontal=True
     )
 
-    if source == "Démonstration":
+    if source == "Archive restaurée":
+
+        archive = st.session_state["af8_restored_operations"]
+
+        rapport = pd.DataFrame(
+            archive["dossiers"],
+            columns=COLONNES
+        )
+
+    elif source == "Démonstration":
 
         I, F = demonstration()
         rapport, _ = analyser(I, F)
@@ -453,6 +465,9 @@ def afficher_operations_v5():
         sorted(d["id"] for d in nouveaux)
     ])
 
+    if source == "Archive restaurée":
+        espace_id = "archive:" + archive["id"]
+
     espaces = st.session_state.setdefault(
         "adminflow_v5_espaces",
         {}
@@ -460,9 +475,21 @@ def afficher_operations_v5():
 
     if espace_id not in espaces:
 
-        espaces[espace_id] = nouveaux
+        if source == "Archive restaurée":
+
+            from copy import deepcopy
+
+            espaces[espace_id] = deepcopy(
+                archive["dossiers"]
+            )
+
+        else:
+
+            espaces[espace_id] = nouveaux
 
     dossiers = espaces[espace_id]
+
+    st.session_state["af8_operations"] = dossiers
 
     # ======================================
     # INDICATEURS
