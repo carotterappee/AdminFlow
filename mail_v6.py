@@ -501,7 +501,9 @@ def afficher_mail_v6():
 
     import os
 
-    if os.environ.get("ADMINFLOW_ENABLE_LIVE") != "1":
+    from enterprise_v9 import live_connections_allowed
+
+    if not live_connections_allowed():
 
         st.info(
             "Connexions réelles désactivées "

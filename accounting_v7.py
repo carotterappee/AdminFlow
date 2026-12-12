@@ -657,7 +657,13 @@ def afficher_accounting_v7():
             "ADMINFLOW_PENNYLANE_TOKEN", ""
         ).strip()
 
-        if not enabled or not token:
+        from enterprise_v9 import live_connections_allowed
+
+        if (
+            not enabled
+            or not token
+            or not live_connections_allowed()
+        ):
 
             st.warning(
                 "Connexion désactivée. "

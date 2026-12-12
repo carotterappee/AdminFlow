@@ -247,6 +247,7 @@ def sauvegarde_finance(interventions, factures, rapport):
 # ==========================================
 
 def sauvegarder(label, kind, payload):
+    from enterprise_v9 import archive_api
 
     label = label.strip()
 
@@ -262,7 +263,7 @@ def sauvegarder(label, kind, payload):
     if len(contenu) > 1800000:
         raise CloudError("Sauvegarde trop volumineuse.")
 
-    resultat = api(
+    resultat = archive_api(
         "POST",
         TABLE,
         body={
@@ -283,8 +284,9 @@ def sauvegarder(label, kind, payload):
 
 
 def lister_archives():
+    from enterprise_v9 import archive_api
 
-    return api(
+    return archive_api(
         "GET",
         TABLE,
         params={
@@ -296,8 +298,9 @@ def lister_archives():
 
 
 def charger_archive(archive_id):
+    from enterprise_v9 import archive_api
 
-    resultat = api(
+    resultat = archive_api(
         "GET",
         TABLE,
         params={
@@ -313,8 +316,9 @@ def charger_archive(archive_id):
 
 
 def supprimer_archive(archive_id):
+    from enterprise_v9 import archive_api
 
-    resultat = api(
+    resultat = archive_api(
         "DELETE",
         TABLE,
         params={
@@ -491,7 +495,19 @@ def afficher_archive_v8():
 
     # UTILISATEUR CONNECTE
 
+    from enterprise_v9 import (
+        context,
+        can_delete_archives
+    )
+
     session = st.session_state[AUTH]
+
+    st.caption(
+        "Espace actif : "
+        + context().get(
+            "name", "Espace personnel"
+        )
+    )
 
     a, b = st.columns([4, 1])
 
@@ -692,7 +708,7 @@ def afficher_archive_v8():
 
         if st.button(
             "Supprimer",
-            disabled=not confirmation
+            disabled=(not confirmation or not can_delete_archives())
         ):
 
             try:

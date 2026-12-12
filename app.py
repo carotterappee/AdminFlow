@@ -67,6 +67,9 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
+from enterprise_v9 import require_workspace
+require_workspace()
+
 # DONNEES DE DEMONSTRATION
 demo_interventions = pd.DataFrame({
     "reference": ["INT001", "INT002", "INT003",
@@ -173,6 +176,7 @@ with st.sidebar:
             "Centre de messagerie",
             "Connexions comptables",
             "Sauvegardes Cloud",
+            "Mon entreprise",
             "Rapports"
         ]
     )
@@ -184,7 +188,7 @@ with st.sidebar:
         ["Demonstration", "Mes fichiers"]
     )
 
-    st.caption("AdminFlow • Version 0.8")
+    st.caption("AdminFlow • Version 0.9")
     st.caption("Prototype de controle administratif")
 
 if page == "Centre documentaire":
@@ -215,6 +219,11 @@ if page == "Connexions comptables":
 if page == "Sauvegardes Cloud":
     from archive_v8 import afficher_archive_v8
     afficher_archive_v8()
+    st.stop()
+
+if page == "Mon entreprise":
+    from enterprise_v9 import afficher_enterprise_v9
+    afficher_enterprise_v9()
     st.stop()
 
 # IMPORTATION
