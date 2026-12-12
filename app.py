@@ -168,6 +168,7 @@ with st.sidebar:
             "Contrôle avancé",
             "Centre opérationnel",
             "Centre de messagerie",
+            "Connexions comptables",
             "Rapports"
         ]
     )
@@ -179,7 +180,7 @@ with st.sidebar:
         ["Demonstration", "Mes fichiers"]
     )
 
-    st.caption("AdminFlow • Version 0.6")
+    st.caption("AdminFlow • Version 0.7")
     st.caption("Prototype de controle administratif")
 
 if page == "Centre documentaire":
@@ -200,6 +201,11 @@ if page == "Centre opérationnel":
 if page == "Centre de messagerie":
     from mail_v6 import afficher_mail_v6
     afficher_mail_v6()
+    st.stop()
+
+if page == "Connexions comptables":
+    from accounting_v7 import afficher_accounting_v7
+    afficher_accounting_v7()
     st.stop()
 
 # IMPORTATION
