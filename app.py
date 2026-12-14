@@ -161,9 +161,74 @@ with st.sidebar:
 
     st.divider()
 
-    mode = st.radio(
-        "Source des donnees",
-        ["Demonstration", "Mes fichiers"]
+    st.markdown("""
+    <style>
+    .st-key-af_ui_source button {
+        border-radius: 10px;
+        min-height: 46px;
+        font-size: 13px;
+        background: #FFFFFF;
+        color: #334155;
+        border: 1px solid #E2E8F0;
+    }
+
+    .st-key-af_ui_source button[kind="primary"],
+    .st-key-af_ui_source button[data-testid="stBaseButton-primary"] {
+        background: #DDF2E9 !important;
+        color: #047857 !important;
+        border: 1px solid #A7DCC4 !important;
+        font-weight: 700;
+    }
+
+    .st-key-af_ui_source button:hover {
+        background: #E8EEF5;
+        border-color: #A7DCC4;
+    }
+    </style>
+    """, unsafe_allow_html=True)
+
+    st.markdown(
+        '<div class="af-menu-title">SOURCE DES DONNÉES</div>',
+        unsafe_allow_html=True
+    )
+
+    st.session_state.setdefault(
+        "af_source_mode", "Demonstration"
+    )
+
+    def select_source(value):
+        st.session_state["af_source_mode"] = value
+
+    mode = st.session_state["af_source_mode"]
+
+    with st.container(key="af_ui_source"):
+
+        c1, c2 = st.columns(2)
+
+        c1.button(
+            "Démo",
+            icon=":material/storage:",
+            key="af_demo",
+            type="primary" if mode == "Demonstration" else "secondary",
+            use_container_width=True,
+            on_click=select_source,
+            args=("Demonstration",)
+        )
+
+        c2.button(
+            "Mes fichiers",
+            icon=":material/folder_open:",
+            key="af_files",
+            type="primary" if mode == "Mes fichiers" else "secondary",
+            use_container_width=True,
+            on_click=select_source,
+            args=("Mes fichiers",)
+        )
+
+    st.caption(
+        "Données fictives de démonstration"
+        if mode == "Demonstration"
+        else "Utilisation de vos propres fichiers"
     )
 
     st.divider()
