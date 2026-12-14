@@ -512,6 +512,12 @@ def require_workspace():
                 + k[:6]
             ),
 
+            help=(
+                "Espace personnel : sauvegardes privées. "
+                "Espace entreprise : sauvegardes partagées "
+                "avec les collaborateurs autorisés."
+            ),
+
             key="af9_workspace_selector"
         )
 

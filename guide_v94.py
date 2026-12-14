@@ -157,12 +157,27 @@ WELCOME = (
 
 WORKSPACE = (
     "🏢",
-    "Votre espace entreprise",
-    "Le cartouche situé en haut du menu indique "
-    "l'entreprise dans laquelle vous travaillez.",
+    "Votre espace actif",
+    "Ce cartouche indique dans quel espace vous "
+    "travaillez actuellement. Les sauvegardes "
+    "seront enregistrées dans cet espace.",
+    "L'espace personnel est privé. Dans un espace "
+    "entreprise, les sauvegardes sont accessibles "
+    "aux collaborateurs autorisés."
+)
+
+WORKSPACE_CHOICE = (
+    "🔄",
+    "Choisir votre espace de travail",
+    "Sélectionnez Espace personnel pour travailler "
+    "en privé ou choisissez votre entreprise pour "
+    "partager vos sauvegardes avec votre équipe. "
+    "Cliquez ensuite sur Changer d'espace.",
     "Sauvegardez votre travail avant de changer "
-    "d'espace. Les données temporaires sont effacées "
-    "lors du changement."
+    "d'espace : les données temporaires sont "
+    "effacées lors du changement. Le choix Démo "
+    "ou Mes fichiers concerne uniquement la "
+    "source des données."
 )
 
 TEAM = (
@@ -275,6 +290,7 @@ def guide_steps():
         return [
             WELCOME,
             WORKSPACE,
+            WORKSPACE_CHOICE,
             READ_ARCHIVES,
             PRIVACY,
             FINISH
@@ -282,7 +298,8 @@ def guide_steps():
 
     steps = [
         WELCOME,
-        WORKSPACE
+        WORKSPACE,
+        WORKSPACE_CHOICE
     ]
 
     if role == "owner":
@@ -326,6 +343,12 @@ def tour_state():
 
         position = 0
 
+    # Adapter les anciennes positions du guide
+    # à l'insertion de la nouvelle étape.
+    if value.get("revision") != 2 and position >= 2:
+
+        position += 1
+
     position = max(
         0,
         min(position, len(steps) - 1)
@@ -353,7 +376,8 @@ def save_tour(position, status):
         preference_key("tour"),
         {
             "step": position,
-            "status": status
+            "status": status,
+            "revision": 2
         }
     )
 

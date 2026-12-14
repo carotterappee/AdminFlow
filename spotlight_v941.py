@@ -10,8 +10,11 @@ from html import escape
 
 TARGETS = {
 
-    "Votre espace entreprise":
+    "Votre espace actif":
         ".af-company",
+
+    "Choisir votre espace de travail":
+        ".st-key-af9_workspace_selector",
 
     "Invitez votre équipe":
         ".st-key-af_nav_apartment button",
