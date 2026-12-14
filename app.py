@@ -157,6 +157,10 @@ with st.sidebar:
     from ui_sidebar import render_navigation, render_account
     from enterprise_v9 import user, context, ROLE_LABELS, logout
 
+    from guide_v94 import prepare_guide
+
+    prepare_guide()
+
     page = render_navigation()
 
     st.divider()
@@ -240,7 +244,7 @@ with st.sidebar:
         logout
     )
 
-    st.caption("AdminFlow • Version 0.9.3")
+    st.caption("AdminFlow • Version 0.9.4")
     st.caption("Prototype de controle administratif")
 
 if page == "Centre documentaire":
@@ -276,6 +280,13 @@ if page == "Sauvegardes Cloud":
 if page == "Mon entreprise":
     from enterprise_v9 import afficher_enterprise_v9
     afficher_enterprise_v9()
+    st.stop()
+
+if page == "Guide de démarrage":
+
+    from guide_v94 import afficher_guide_v94
+
+    afficher_guide_v94()
     st.stop()
 
 # IMPORTATION
@@ -361,6 +372,10 @@ def afficher_tableau(df):
 
 # TABLEAU DE BORD
 if page == "Vue d'ensemble":
+
+    from guide_v94 import render_checklist
+
+    render_checklist()
 
     st.markdown("""
     <div class="hero">

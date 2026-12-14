@@ -547,7 +547,19 @@ def require_workspace():
                 logout
             )
 
-        reader_workspace()
+        from guide_v94 import (
+            reader_navigation,
+            afficher_guide_v94
+        )
+
+        if reader_navigation():
+
+            afficher_guide_v94()
+
+        else:
+
+            reader_workspace()
+
         st.stop()
 
 

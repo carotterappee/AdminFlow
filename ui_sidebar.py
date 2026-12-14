@@ -192,6 +192,9 @@ GROUPS = [
     ]),
     ("PARAMÈTRES", [
         ("Mon entreprise", "Mon entreprise", "apartment")
+    ]),
+    ("ASSISTANCE", [
+        ("Guide de démarrage", "Guide de démarrage", "menu_book")
     ])
 ]
 
