@@ -485,7 +485,8 @@ def require_workspace():
 
     with st.sidebar:
 
-        st.caption("ENTREPRISE ACTIVE")
+        from ui_sidebar import render_header
+        render_header(context())
 
         options = [None] + list(index)
 
@@ -524,26 +525,21 @@ def require_workspace():
                     index.get(selected)
                 )
 
-        st.caption(
-            ROLE_LABELS[context()["role"]]
-        )
-
-        st.caption(user().get("email", ""))
-
-        if st.button(
-            "Se déconnecter",
-            key="af9_logout",
-            use_container_width=True
-        ):
-
-            logout()
-
-        st.divider()
-
     # Les lecteurs disposent exclusivement
     # d'une interface de consultation.
 
     if context()["role"] == "viewer":
+
+        from ui_sidebar import render_account
+
+        with st.sidebar:
+            st.divider()
+            render_account(
+                user(),
+                context(),
+                ROLE_LABELS,
+                logout
+            )
 
         reader_workspace()
         st.stop()

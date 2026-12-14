@@ -153,33 +153,11 @@ def preparer_donnees(interventions, factures):
 
 # MENU LATERAL
 with st.sidebar:
-    st.markdown(
-        '<div class="brand">admin<span>flow.</span></div>',
-        unsafe_allow_html=True
-    )
-    st.markdown(
-        '<div class="subtitle">BUSINESS AUTOMATION</div>',
-        unsafe_allow_html=True
-    )
 
-    st.divider()
+    from ui_sidebar import render_navigation, render_account
+    from enterprise_v9 import user, context, ROLE_LABELS, logout
 
-    page = st.radio(
-        "ESPACE DE TRAVAIL",
-        [
-            "Vue d'ensemble",
-            "Importer des donnees",
-            "Controle de facturation",
-            "Centre documentaire",
-            "Contrôle avancé",
-            "Centre opérationnel",
-            "Centre de messagerie",
-            "Connexions comptables",
-            "Sauvegardes Cloud",
-            "Mon entreprise",
-            "Rapports"
-        ]
-    )
+    page = render_navigation()
 
     st.divider()
 
@@ -188,7 +166,16 @@ with st.sidebar:
         ["Demonstration", "Mes fichiers"]
     )
 
-    st.caption("AdminFlow • Version 0.9")
+    st.divider()
+
+    render_account(
+        user(),
+        context(),
+        ROLE_LABELS,
+        logout
+    )
+
+    st.caption("AdminFlow • Version 0.9.1")
     st.caption("Prototype de controle administratif")
 
 if page == "Centre documentaire":
