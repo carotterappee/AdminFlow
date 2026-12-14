@@ -169,15 +169,68 @@ def render_card(icon, title, description, tip):
 # MOTEUR D'ECLAIRAGE
 # ==========================================
 
+
 SCRIPT = r"""
+<style>
+
+.af942-modal {
+
+    position: fixed !important;
+    top: 50% !important;
+    left: var(--af942-left) !important;
+    width: var(--af942-width) !important;
+    max-width: var(--af942-width) !important;
+    max-height: calc(100dvh - 48px) !important;
+
+    transform: translateY(-50%) !important;
+
+    background: #F8FAFC !important;
+    border: 1px solid #E2E8F0 !important;
+    border-radius: 22px !important;
+
+    padding: 22px !important;
+    box-sizing: border-box !important;
+
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+
+    box-shadow: 0 20px 70px rgba(0,0,0,.25);
+
+    z-index: 2147483646 !important;
+}
+
+.af942-modal .af941-card {
+
+    padding: 22px;
+}
+
+.af942-modal .af-guide-icon {
+
+    width: 48px;
+    height: 48px;
+    font-size: 24px;
+    margin-bottom: 12px;
+}
+
+.af942-modal .af-guide-title {
+
+    font-size: 25px;
+}
+
+.af942-modal .af-guide-tip {
+
+    margin: 0;
+    padding: 14px 18px;
+}
+
+</style>
+
 <script>
 
 (() => {
 
     if (window.__af941Stop) {
-
         window.__af941Stop();
-
     }
 
     const marker = document.getElementById(
@@ -188,96 +241,92 @@ SCRIPT = r"""
 
     const selector = marker.dataset.target;
 
+    const panel = marker.closest(
+        ".st-key-af941_stage"
+    ) || document.querySelector(
+        ".st-key-af941_stage"
+    );
+
+    if (!panel) return;
+
     const ns = "http://www.w3.org/2000/svg";
 
-    const svg = document.createElementNS(ns, "svg");
-
-    svg.id = "af941-overlay";
-
-    svg.setAttribute("aria-hidden", "true");
-
-    Object.assign(svg.style, {
-
-        position: "fixed",
-
-        top: "0",
-
-        left: "0",
-
-        width: "100vw",
-
-        height: "100vh",
-
-        zIndex: "9999",
-
-        pointerEvents: "none",
-
-        display: "none"
-
-    });
-
-
-    function element(tag, attributes) {
+    function element(tag, attributes = {}) {
 
         const node = document.createElementNS(ns, tag);
 
         for (const [key, value] of Object.entries(attributes)) {
 
             node.setAttribute(key, value);
-
         }
 
         return node;
-
     }
 
 
-    const defs = element("defs", {});
+    // ======================================
+    // CALQUE AU-DESSUS DE TOUTE L'APPLICATION
+    // ======================================
+
+    const svg = element("svg", {
+
+        id: "af942-overlay",
+
+        "aria-hidden": "true"
+    });
+
+    svg.style.cssText = `
+        position:fixed !important;
+        inset:0 !important;
+        width:100% !important;
+        height:100% !important;
+        z-index:2147483647 !important;
+        pointer-events:none !important;
+        display:none;
+    `;
+
+
+    const defs = element("defs");
 
     const mask = element("mask", {
 
-        id: "af941-mask",
+        id: "af942-mask",
 
         maskUnits: "userSpaceOnUse",
 
         maskContentUnits: "userSpaceOnUse",
 
-        x: "0",
+        "mask-type": "luminance",
 
-        y: "0"
+        x: 0,
 
+        y: 0
     });
+
 
     const background = element("rect", {
 
-        x: "0",
+        fill: "white",
 
-        y: "0",
+        x: 0,
 
-        fill: "white"
-
+        y: 0
     });
 
-
-    // Zone lumineuse autour de l'element explique.
 
     const focus = element("rect", {
 
-        rx: "14",
+        rx: 14,
 
         fill: "black"
-
     });
 
 
-    // Zone lumineuse autour des instructions.
-
     const panelHole = element("rect", {
 
-        rx: "16",
+        rx: 22,
 
         fill: "black"
-
     });
 
 
@@ -288,46 +337,37 @@ SCRIPT = r"""
     svg.append(defs);
 
 
-    // Assombrissement general.
-
     const shade = element("rect", {
 
-        x: "0",
+        x: 0,
 
-        y: "0",
+        y: 0,
 
-        fill: "#0F172A",
+        fill: "#071120",
 
-        "fill-opacity": "0.68",
+        "fill-opacity": ".73",
 
-        mask: "url(#af941-mask)"
-
+        mask: "url(#af942-mask)"
     });
 
-    svg.append(shade);
-
-
-    // Halo lumineux.
 
     const glow = element("rect", {
 
-        rx: "14",
+        rx: 14,
 
         fill: "none",
 
         stroke: "#34D399",
 
-        "stroke-width": "3",
-
-        "vector-effect": "non-scaling-stroke"
-
+        "stroke-width": 3
     });
 
     glow.style.filter =
 
-        "drop-shadow(0 0 7px rgba(52,211,153,.9))";
+        "drop-shadow(0 0 9px rgba(52,211,153,1))";
 
-    svg.append(glow);
+
+    svg.append(shade, glow);
 
     document.body.append(svg);
 
@@ -336,29 +376,209 @@ SCRIPT = r"""
 
     let stopped = false;
 
+    let active = false;
+
     let previousTarget = null;
 
-    let previousGeometry = "";
+    let lastScroll = 0;
 
 
-    function stop() {
+    // ======================================
+    // VERROUILLAGE DE LA SOURIS
+    // ======================================
 
-        stopped = true;
+    function insidePanel(event) {
 
-        cancelAnimationFrame(frame);
-
-        svg.remove();
-
-        if (window.__af941Stop === stop) {
-
-            delete window.__af941Stop;
-
-        }
-
+        return event.composedPath().includes(panel);
     }
 
-    window.__af941Stop = stop;
 
+    function block(event) {
+
+        if (!active || stopped) return;
+
+        if (!marker.isConnected) {
+
+            stop();
+
+            return;
+        }
+
+        if (insidePanel(event)) return;
+
+        event.preventDefault();
+
+        event.stopImmediatePropagation();
+    }
+
+
+    const blockedEvents = [
+
+        "pointerdown",
+
+        "pointerup",
+
+        "mousedown",
+
+        "mouseup",
+
+        "click",
+
+        "dblclick",
+
+        "contextmenu",
+
+        "touchstart",
+
+        "touchend",
+
+        "wheel",
+
+        "touchmove"
+
+    ];
+
+
+    for (const name of blockedEvents) {
+
+        window.addEventListener(
+
+            name,
+
+            block,
+
+            {
+                capture: true,
+                passive: false
+            }
+        );
+    }
+
+
+    // ======================================
+    // VERROUILLAGE DU CLAVIER
+    // ======================================
+
+    function controls() {
+
+        return Array.from(
+
+            panel.querySelectorAll(
+
+                'button:not([disabled]),' +
+
+                'input:not([disabled]),' +
+
+                '[role="switch"],' +
+
+                '[tabindex="0"]'
+            )
+
+        ).filter(node =>
+
+            node.getClientRects().length > 0 &&
+
+            node.getAttribute("aria-disabled") !== "true"
+        );
+    }
+
+
+    function keyboard(event) {
+
+        if (!active || stopped) return;
+
+        if (event.key === "Tab") {
+
+            const items = controls();
+
+            if (!items.length) {
+
+                event.preventDefault();
+
+                return;
+            }
+
+            const first = items[0];
+
+            const last = items[items.length - 1];
+
+            const selected = document.activeElement;
+
+
+            if (!panel.contains(selected)) {
+
+                event.preventDefault();
+
+                first.focus();
+
+            } else if (
+
+                event.shiftKey && selected === first
+
+            ) {
+
+                event.preventDefault();
+
+                last.focus();
+
+            } else if (
+
+                !event.shiftKey && selected === last
+
+            ) {
+
+                event.preventDefault();
+
+                first.focus();
+            }
+
+            return;
+        }
+
+        block(event);
+    }
+
+
+    function focusGuard(event) {
+
+        if (!active || stopped) return;
+
+        if (!panel.contains(event.target)) {
+
+            const first = controls()[0];
+
+            if (first) {
+
+                first.focus({
+                    preventScroll: true
+                });
+            }
+        }
+    }
+
+
+    window.addEventListener(
+
+        "keydown",
+
+        keyboard,
+
+        true
+    );
+
+    window.addEventListener(
+
+        "focusin",
+
+        focusGuard,
+
+        true
+    );
+
+
+    // ======================================
+    // GEOMETRIE DE L'ECLAIRAGE
+    // ======================================
 
     function setRect(node, rect) {
 
@@ -369,18 +589,16 @@ SCRIPT = r"""
         node.setAttribute("width", rect.w);
 
         node.setAttribute("height", rect.h);
-
     }
 
 
-    function clippedRect(rect, padding, bounds) {
+    function clipped(rect, padding, bounds) {
 
         const left = Math.max(
 
             bounds.left,
 
             rect.left - padding
-
         );
 
         const top = Math.max(
@@ -388,7 +606,6 @@ SCRIPT = r"""
             bounds.top,
 
             rect.top - padding
-
         );
 
         const right = Math.min(
@@ -396,7 +613,6 @@ SCRIPT = r"""
             bounds.right,
 
             rect.right + padding
-
         );
 
         const bottom = Math.min(
@@ -404,7 +620,6 @@ SCRIPT = r"""
             bounds.bottom,
 
             rect.bottom + padding
-
         );
 
         return {
@@ -416,11 +631,87 @@ SCRIPT = r"""
             w: Math.max(0, right - left),
 
             h: Math.max(0, bottom - top)
-
         };
-
     }
 
+
+    function deactivate() {
+
+        active = false;
+
+        svg.style.display = "none";
+
+        panel.classList.remove("af942-modal");
+
+        marker.style.display = "none";
+    }
+
+
+    // ======================================
+    // NETTOYAGE EN FIN DE GUIDE
+    // ======================================
+
+    function stop() {
+
+        if (stopped) return;
+
+        stopped = true;
+
+        deactivate();
+
+        cancelAnimationFrame(frame);
+
+        svg.remove();
+
+        panel.style.removeProperty("--af942-left");
+
+        panel.style.removeProperty("--af942-width");
+
+
+        for (const name of blockedEvents) {
+
+            window.removeEventListener(
+
+                name,
+
+                block,
+
+                true
+            );
+        }
+
+        window.removeEventListener(
+
+            "keydown",
+
+            keyboard,
+
+            true
+        );
+
+        window.removeEventListener(
+
+            "focusin",
+
+            focusGuard,
+
+            true
+        );
+
+
+        if (window.__af941Stop === stop) {
+
+            delete window.__af941Stop;
+        }
+    }
+
+
+    window.__af941Stop = stop;
+
+
+    // ======================================
+    // POSITIONNEMENT FIXE DU GUIDE
+    // ======================================
 
     function render() {
 
@@ -430,6 +721,8 @@ SCRIPT = r"""
 
             !marker.isConnected ||
 
+            !panel.isConnected ||
+
             marker.dataset.target !== selector
 
         ) {
@@ -437,29 +730,10 @@ SCRIPT = r"""
             stop();
 
             return;
-
         }
 
 
         frame = requestAnimationFrame(render);
-
-
-        const target = document.querySelector(selector);
-
-        const panel = document.querySelector(
-
-            ".st-key-af941_stage"
-
-        );
-
-
-        if (!target || !panel) {
-
-            svg.style.display = "none";
-
-            return;
-
-        }
 
 
         const w = document.documentElement.clientWidth;
@@ -467,18 +741,98 @@ SCRIPT = r"""
         const h = window.innerHeight;
 
 
-        // Sur petit ecran le guide classique reste utilisable.
+        const sidebar = document.querySelector(
 
-        if (w < 768) {
+            '[data-testid="stSidebar"]'
+        );
 
-            svg.style.display = "none";
+
+        const sb = sidebar
+
+            ? sidebar.getBoundingClientRect()
+
+            : {left:0, top:0, right:0, bottom:0};
+
+
+        const sidebarRight = Math.max(
+
+            0,
+
+            Math.min(w, sb.right)
+        );
+
+
+        const available = w - sidebarRight;
+
+
+        // Sur mobile, conserver le guide classique.
+
+        if (
+
+            w < 768 ||
+
+            available < 440 ||
+
+            h < 360
+
+        ) {
+
+            deactivate();
 
             return;
-
         }
 
 
-        if (target !== previousTarget) {
+        const panelWidth = Math.min(
+
+            880,
+
+            available - 48
+        );
+
+
+        const panelLeft = sidebarRight +
+
+            (available - panelWidth) / 2;
+
+
+        panel.style.setProperty(
+
+            "--af942-left",
+
+            panelLeft + "px"
+        );
+
+
+        panel.style.setProperty(
+
+            "--af942-width",
+
+            panelWidth + "px"
+        );
+
+
+        panel.classList.add("af942-modal");
+
+
+        // ==================================
+        // DEFILEMENT AUTOMATIQUE DU MENU
+        // ==================================
+
+        const target = selector
+
+            ? document.querySelector(selector)
+
+            : null;
+
+
+        if (
+
+            target &&
+
+            target !== previousTarget
+
+        ) {
 
             previousTarget = target;
 
@@ -488,22 +842,11 @@ SCRIPT = r"""
 
                 inline: "nearest",
 
-                behavior: "auto"
-
+                behavior: "instant"
             });
 
+            lastScroll = performance.now();
         }
-
-
-        const tr = target.getBoundingClientRect();
-
-        const pr = panel.getBoundingClientRect();
-
-        const sidebar = target.closest(
-
-            '[data-testid="stSidebar"]'
-
-        );
 
 
         const viewport = {
@@ -515,17 +858,29 @@ SCRIPT = r"""
             right: w,
 
             bottom: h
-
         };
 
 
-        let bounds = viewport;
+        let targetVisible = false;
 
-        if (sidebar) {
+        let light = {
 
-            const sb = sidebar.getBoundingClientRect();
+            x: 0,
 
-            bounds = {
+            y: 0,
+
+            w: 0,
+
+            h: 0
+        };
+
+
+        if (target) {
+
+            const tr = target.getBoundingClientRect();
+
+
+            const bounds = {
 
                 left: Math.max(0, sb.left),
 
@@ -534,89 +889,156 @@ SCRIPT = r"""
                 right: Math.min(w, sb.right),
 
                 bottom: Math.min(h, sb.bottom)
-
             };
 
+
+            light = clipped(
+
+                tr,
+
+                7,
+
+                bounds
+            );
+
+
+            targetVisible = (
+
+                light.w > 20 &&
+
+                light.h > 15 &&
+
+                tr.width > 0 &&
+
+                tr.height > 0
+            );
+
+
+            if (
+
+                !targetVisible &&
+
+                sidebarRight > 100 &&
+
+                performance.now() - lastScroll > 600
+
+            ) {
+
+                lastScroll = performance.now();
+
+                target.scrollIntoView({
+
+                    block: "center",
+
+                    inline: "nearest",
+
+                    behavior: "instant"
+                });
+            }
         }
 
 
-        const light = clippedRect(
+        if (selector && !targetVisible) {
 
-            tr, 6, bounds
+            marker.textContent =
 
+                "Élément momentanément hors écran. " +
+
+                "Vous pouvez désactiver l'éclairage " +
+
+                "pour rouvrir le menu.";
+
+            marker.style.display = "block";
+
+            marker.style.color = "#64748B";
+
+            marker.style.fontSize = "12px";
+
+        } else {
+
+            marker.style.display = "none";
+        }
+
+
+        const instructions = clipped(
+
+            panel.getBoundingClientRect(),
+
+            5,
+
+            viewport
         );
 
-        const instructions = clippedRect(
-
-            pr, 10, viewport
-
-        );
-
-
-        // Ne pas assombrir la page si la cible
-        // ou le guide ne sont plus visibles.
 
         if (
 
-            light.w < 20 ||
-
-            light.h < 15 ||
-
             instructions.w < 100 ||
 
-            instructions.h < 20
+            instructions.h < 40
 
         ) {
+
+            active = false;
 
             svg.style.display = "none";
 
             return;
-
         }
 
 
-        const geometry = JSON.stringify([
+        svg.setAttribute(
 
-            w, h, light, instructions
+            "viewBox",
 
-        ]);
+            `0 0 ${w} ${h}`
+        );
 
 
-        if (geometry !== previousGeometry) {
+        mask.setAttribute("width", w);
 
-            previousGeometry = geometry;
+        mask.setAttribute("height", h);
 
-            svg.setAttribute(
+        background.setAttribute("width", w);
 
-                "viewBox",
+        background.setAttribute("height", h);
 
-                `0 0 ${w} ${h}`
+        shade.setAttribute("width", w);
 
-            );
+        shade.setAttribute("height", h);
 
-            mask.setAttribute("width", w);
 
-            mask.setAttribute("height", h);
+        setRect(focus, light);
 
-            background.setAttribute("width", w);
+        setRect(glow, light);
 
-            background.setAttribute("height", h);
+        setRect(panelHole, instructions);
 
-            shade.setAttribute("width", w);
 
-            shade.setAttribute("height", h);
+        glow.style.display = targetVisible
 
-            setRect(focus, light);
+            ? "block"
 
-            setRect(glow, light);
+            : "none";
 
-            setRect(panelHole, instructions);
-
-        }
 
         svg.style.display = "block";
 
+
+        if (!active) {
+
+            active = true;
+
+            const first = controls()[0];
+
+            if (first) {
+
+                first.focus({
+                    preventScroll: true
+                });
+            }
+        }
     }
+
 
     render();
 
@@ -628,15 +1050,14 @@ SCRIPT = r"""
 
 def render_spotlight(title):
 
-    selector = TARGETS.get(title)
-
-    if not selector:
-
-        return
+    selector = TARGETS.get(title, "")
 
     enabled = st.toggle(
-        "Mettre en lumière la fonctionnalité",
+
+        "Mode guidé immersif",
+
         value=True,
+
         key="af941_spotlight_enabled"
     )
 
@@ -645,23 +1066,33 @@ def render_spotlight(title):
         return
 
     html = (
+
         '<div id="af941-spotlight-marker" '
+
         'style="display:none" '
-        f'data-target="{escape(selector, quote=True)}">'
+
+        f'data-target="{escape(selector, quote=True)}" '
+
+        f'data-step="{escape(title, quote=True)}">'
+
         '</div>'
     )
 
     try:
 
         st.html(
+
             html + SCRIPT,
+
             unsafe_allow_javascript=True
         )
 
     except TypeError:
 
         st.caption(
-            "Le mode Spotlight nécessite une "
-            "version plus récente de Streamlit."
+
+            "Le mode immersif nécessite une "
+
+            "version récente de Streamlit."
         )
 

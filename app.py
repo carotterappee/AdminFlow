@@ -244,7 +244,7 @@ with st.sidebar:
         logout
     )
 
-    st.caption("AdminFlow • Version 0.9.4.1")
+    st.caption("AdminFlow • Version 0.9.4.2")
     st.caption("Prototype de controle administratif")
 
 if page == "Centre documentaire":
