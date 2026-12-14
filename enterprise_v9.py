@@ -719,14 +719,19 @@ def afficher_enterprise_v9():
         edit_profile()
 
         st.caption(
-            "Identifiant à communiquer à "
-            "l'administrateur de votre entreprise."
+            "Identifiant technique de votre compte."
         )
 
         st.code(
             user()["id"],
             language=None
         )
+
+    if current["id"] is None:
+
+        from invitations_v93 import join_form
+
+        join_form()
 
     # CREATION D'UNE ENTREPRISE
 
@@ -866,50 +871,9 @@ def afficher_enterprise_v9():
         use_container_width=True
     )
 
-    # AJOUT D'UN COLLABORATEUR
+    from invitations_v93 import invitation_panel
 
-    with st.container(border=True):
-
-        st.subheader("Ajouter un collaborateur")
-
-        st.caption(
-            "Le collaborateur doit déjà posséder "
-            "un compte AdminFlow créé dans Supabase."
-        )
-
-        with st.form("af9_add_member"):
-
-            uid = st.text_input(
-                "Identifiant utilisateur (UUID)"
-            )
-
-            role = st.selectbox(
-                "Permission",
-                ["manager", "viewer"],
-                format_func=lambda r: ROLE_LABELS[r]
-            )
-
-            submit = st.form_submit_button(
-                "Ajouter à l'entreprise",
-                type="primary",
-                use_container_width=True
-            )
-
-        if submit:
-
-            try:
-
-                add_member(uid, role)
-
-                st.session_state["af9_flash"] = (
-                    "Collaborateur ajouté."
-                )
-
-                st.rerun()
-
-            except CloudError as error:
-
-                st.error(str(error))
+    invitation_panel()
 
     # MODIFIER LES PERMISSIONS
 

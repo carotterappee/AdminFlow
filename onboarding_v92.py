@@ -92,7 +92,7 @@ def title(name, description):
 # CREATION D'UN COMPTE
 # ==========================================
 
-def register(first, last, position, email, password):
+def register(first, last, position, email, password, intent='create'):
 
     first = first.strip()
     last = last.strip()
@@ -136,7 +136,8 @@ def register(first, last, position, email, password):
                 "first_name": first,
                 "last_name": last,
                 "position": position,
-                "af_create_company": True
+                "af_create_company": intent == "create",
+                "af_join_company": intent == "join"
             }
         },
         authenticated=False
@@ -338,6 +339,16 @@ def signup_form():
 
     with st.form("af92_signup", clear_on_submit=True):
 
+        intent = st.radio(
+            "Comment souhaitez-vous utiliser AdminFlow ?",
+            ["create", "join"],
+            format_func=lambda k: (
+                "Créer mon entreprise"
+                if k == "create"
+                else "Rejoindre une entreprise existante"
+            )
+        )
+
         c1, c2 = st.columns(2)
 
         first = c1.text_input("Prénom", max_chars=100)
@@ -390,7 +401,8 @@ def signup_form():
                 last,
                 position,
                 email,
-                password
+                password,
+                intent
             )
 
             go("confirm")
@@ -400,13 +412,8 @@ def signup_form():
             st.error(str(error))
 
     st.caption(
-        "Vous pourrez créer votre entreprise après "
-        "avoir confirmé votre adresse e-mail."
-    )
-
-    st.info(
-        "Le parcours pour rejoindre une entreprise existante "
-        "sera disponible avec les invitations V0.9.3."
+        "Confirmez votre adresse e-mail, puis "
+        "créez ou rejoignez votre entreprise."
     )
 
     st.button(
@@ -468,7 +475,7 @@ def confirmation_form():
 
             st.session_state["af_auth_flash"] = (
                 "Adresse confirmée. Connectez-vous "
-                "pour créer votre entreprise."
+                "pour accéder à votre espace."
             )
 
             go("login")
@@ -757,6 +764,34 @@ def first_company(organizations):
 
     profile = account.get("profile", {})
 
+    if (
+        profile.get("af_join_company")
+        and not organizations
+        and not st.session_state.get("af93_skip_join")
+    ):
+
+        from invitations_v93 import join_form
+
+        st.title("Bienvenue dans votre équipe")
+        st.caption("ÉTAPE 3 SUR 3")
+        st.progress(100)
+
+        join_form()
+
+        if st.button("Passer pour le moment"):
+
+            st.session_state["af93_skip_join"] = True
+            st.rerun()
+
+        if st.button(
+            "Se déconnecter",
+            key="af93_join_logout"
+        ):
+
+            logout()
+
+        st.stop()
+
     if not profile.get("af_create_company"):
 
         return
@@ -815,7 +850,7 @@ def first_company(organizations):
 
     st.caption(
         "Vous pourrez inviter vos collaborateurs "
-        "avec la prochaine mise à jour."
+        "depuis Mon entreprise."
     )
 
     if st.button(
