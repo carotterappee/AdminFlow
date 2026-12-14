@@ -659,97 +659,90 @@ def afficher_guide_v94():
         return
 
 
-    # PROGRESSION
+    with st.container(key="af941_stage"):
 
-    st.caption(
-        f"ÉTAPE {position + 1} SUR {len(steps)}"
-    )
+        # PROGRESSION
 
-    st.progress(
-        (position + 1) / len(steps)
-    )
-
-    icon, title, description, tip = steps[position]
-
-    with st.container(border=True):
-
-        st.markdown(
-            f"""
-<div class="af-guide-icon">{escape(icon)}</div>
-
-<div class="af-guide-title">
-    {escape(title)}
-</div>
-
-<div class="af-guide-text">
-    {escape(description)}
-</div>
-
-<div class="af-guide-tip">
-    <strong>Conseil AdminFlow</strong><br>
-    {escape(tip)}
-</div>
-""",
-            unsafe_allow_html=True
+        st.caption(
+            f"ÉTAPE {position + 1} SUR {len(steps)}"
         )
 
-    previous, skip, forward = st.columns([1, 1, 1])
+        st.progress(
+            (position + 1) / len(steps)
+        )
 
-    if previous.button(
-        "Précédent",
-        icon=":material/arrow_back:",
-        disabled=position == 0,
-        use_container_width=True
-    ):
+        icon, title, description, tip = steps[position]
 
-        if save_tour(
-            position - 1, "in_progress"
+        from spotlight_v941 import render_card
+
+        render_card(
+            icon,
+            title,
+            description,
+            tip
+        )
+
+        previous, skip, forward = st.columns([1, 1, 1])
+
+        if previous.button(
+            "Précédent",
+            icon=":material/arrow_back:",
+            disabled=position == 0,
+            use_container_width=True
         ):
 
-            st.rerun()
-
-    if skip.button(
-        "Passer le guide",
-        use_container_width=True
-    ):
-
-        if save_tour(position, "skipped"):
-
-            leave_guide()
-
-    final = position == len(steps) - 1
-
-    if forward.button(
-        "Terminer" if final else "Suivant",
-        icon=(
-            ":material/check:"
-            if final
-            else ":material/arrow_forward:"
-        ),
-        type="primary",
-        use_container_width=True
-    ):
-
-        if final:
-
             if save_tour(
-                position, "completed"
-            ):
-
-                leave_guide()
-
-        else:
-
-            if save_tour(
-                position + 1, "in_progress"
+                position - 1, "in_progress"
             ):
 
                 st.rerun()
 
-    st.caption(
-        "Votre progression est sauvegardée "
-        "à chaque changement d'étape."
-    )
+        if skip.button(
+            "Passer le guide",
+            use_container_width=True
+        ):
+
+            if save_tour(position, "skipped"):
+
+                leave_guide()
+
+        final = position == len(steps) - 1
+
+        if forward.button(
+            "Terminer" if final else "Suivant",
+            icon=(
+                ":material/check:"
+                if final
+                else ":material/arrow_forward:"
+            ),
+            type="primary",
+            use_container_width=True
+        ):
+
+            if final:
+
+                if save_tour(
+                    position, "completed"
+                ):
+
+                    leave_guide()
+
+            else:
+
+                if save_tour(
+                    position + 1, "in_progress"
+                ):
+
+                    st.rerun()
+
+        st.caption(
+            "Votre progression est sauvegardée "
+            "à chaque changement d'étape."
+        )
+
+        from spotlight_v941 import render_spotlight
+
+        render_spotlight(title)
 
     st.divider()
 
