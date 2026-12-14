@@ -807,6 +807,26 @@ def reader_navigation():
 
             st.rerun()
 
+        st.caption("MON ESPACE")
+
+        if st.button(
+            "Messagerie interne",
+            icon=":material/chat:",
+            key="af96_reader_chat",
+            type=(
+                "primary"
+                if current == "messages"
+                else "secondary"
+            ),
+            use_container_width=True
+        ):
+
+            st.session_state[
+                "af94_reader_page"
+            ] = "messages"
+
+            st.rerun()
+
         st.caption("ASSISTANCE")
 
         if st.button(

@@ -244,7 +244,7 @@ with st.sidebar:
         logout
     )
 
-    st.caption("AdminFlow • Version 0.9.4.3")
+    st.caption("AdminFlow • Version 0.9.6")
     st.caption("Prototype de controle administratif")
 
 if page == "Centre documentaire":
@@ -280,6 +280,13 @@ if page == "Sauvegardes Cloud":
 if page == "Mon entreprise":
     from enterprise_v9 import afficher_enterprise_v9
     afficher_enterprise_v9()
+    st.stop()
+
+if page == "Messagerie interne":
+
+    from messaging_v96 import afficher_messaging_v96
+
+    afficher_messaging_v96()
     st.stop()
 
 if page == "Guide de démarrage":

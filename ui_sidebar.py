@@ -190,6 +190,9 @@ GROUPS = [
         ("Connexions comptables", "Connexions comptables", "link"),
         ("Sauvegardes Cloud", "Sauvegardes Cloud", "cloud_upload")
     ]),
+    ("MON ESPACE", [
+        ("Messagerie interne", "Messagerie interne", "chat")
+    ]),
     ("PARAMÈTRES", [
         ("Mon entreprise", "Mon entreprise", "apartment")
     ]),

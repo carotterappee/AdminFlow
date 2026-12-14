@@ -562,6 +562,14 @@ def require_workspace():
 
             afficher_guide_v94()
 
+        elif st.session_state.get(
+            "af94_reader_page"
+        ) == "messages":
+
+            from messaging_v96 import afficher_messaging_v96
+
+            afficher_messaging_v96()
+
         else:
 
             reader_workspace()
