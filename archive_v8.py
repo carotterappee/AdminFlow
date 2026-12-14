@@ -172,6 +172,7 @@ def connexion(email, password):
         "token": data["access_token"],
         "id": user["id"],
         "email": user.get("email", email),
+        "profile": user.get("user_metadata") or {},
         "expires": time.time() + min(
             int(data.get("expires_in", 3600)),
             3600

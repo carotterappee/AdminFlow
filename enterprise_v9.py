@@ -436,7 +436,9 @@ def require_workspace():
 
     if not user():
 
-        afficher_archive_v8()
+        from onboarding_v92 import afficher_auth
+
+        afficher_auth()
         st.stop()
 
     try:
@@ -452,6 +454,10 @@ def require_workspace():
             logout()
 
         st.stop()
+
+    from onboarding_v92 import first_company
+
+    first_company(organizations)
 
     index = {
         org["id"]: org
@@ -707,6 +713,10 @@ def afficher_enterprise_v9():
     with st.expander("Mon profil"):
 
         st.write(user().get("email", ""))
+
+        from onboarding_v92 import edit_profile
+
+        edit_profile()
 
         st.caption(
             "Identifiant à communiquer à "

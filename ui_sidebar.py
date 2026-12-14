@@ -258,6 +258,21 @@ def render_account(account, workspace, roles, logout):
         workspace.get("role"), "Utilisateur"
     )
 
+    profile = account.get("profile") or {}
+
+    first = str(profile.get("first_name") or "").strip()
+    last = str(profile.get("last_name") or "").strip()
+
+    full_name = " ".join(
+        name for name in [first, last] if name
+    )
+
+    if first and last:
+
+        initials = (first[0] + last[0]).upper()
+
+    display_name = escape(full_name or email)
+
     email = escape(email)
     initials = escape(initials)
     role = escape(str(role))
@@ -268,7 +283,8 @@ def render_account(account, workspace, roles, logout):
     <div class="af-avatar">{initials}</div>
     <div class="af-profile-info">
         <div class="af-connected">Connecté en tant que</div>
-        <div class="af-email">{email}</div>
+        <div class="af-email">{display_name}</div>
+        <div class="af-connected">{email}</div>
         <div class="af-role">{role}</div>
     </div>
 </div>
