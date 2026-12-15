@@ -496,6 +496,23 @@ def require_workspace():
 
         options = [None] + list(index)
 
+        names = [
+            org["name"]
+            for org in index.values()
+        ] + ["Espace personnel"]
+
+        def workspace_label(k):
+
+            if k is None:
+                return "Espace personnel"
+
+            name = index[k]["name"]
+
+            if names.count(name) > 1:
+                return name + " · " + k[:6]
+
+            return name
+
         selected = st.selectbox(
 
             "Espace de travail",
@@ -504,19 +521,9 @@ def require_workspace():
 
             index=options.index(active),
 
-            format_func=lambda k: (
-                "Espace personnel"
-                if k is None
-                else index[k]["name"]
-                + " · "
-                + k[:6]
-            ),
+            format_func=workspace_label,
 
-            help=(
-                "Espace personnel : sauvegardes privées. "
-                "Espace entreprise : sauvegardes partagées "
-                "avec les collaborateurs autorisés."
-            ),
+            label_visibility="collapsed",
 
             key="af9_workspace_selector"
         )

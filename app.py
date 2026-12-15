@@ -244,7 +244,7 @@ with st.sidebar:
         logout
     )
 
-    st.caption("AdminFlow • Version 0.9.6.1")
+    st.caption("AdminFlow • Version 0.9.6.2")
     st.caption("Prototype de controle administratif")
 
 if page == "Centre documentaire":
@@ -379,10 +379,6 @@ def afficher_tableau(df):
 
 # TABLEAU DE BORD
 if page == "Vue d'ensemble":
-
-    from guide_v94 import render_checklist
-
-    render_checklist()
 
     st.markdown("""
     <div class="hero">

@@ -678,8 +678,6 @@ def afficher_guide_v94():
 
             leave_guide()
 
-        render_checklist(expanded=True)
-
         return
 
 
@@ -768,9 +766,7 @@ def afficher_guide_v94():
 
         render_spotlight(title)
 
-    st.divider()
 
-    render_checklist()
 
 
 # ==========================================
