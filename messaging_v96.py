@@ -356,7 +356,7 @@ def format_time(value):
 
 def render_header(contact):
 
-    name = contact["display_name"]
+    name = contact_name(contact)
 
     position = contact.get("position") or ROLES.get(
 
@@ -467,6 +467,434 @@ def render_messages(rows, uid):
 # PAGE DE MESSAGERIE
 # ==========================================
 
+
+
+PREMIUM_STYLE = """
+<style>
+
+.af961-title {
+    font-size: 30px;
+    font-weight: 800;
+    color: #14263D;
+    letter-spacing: -.8px;
+}
+
+.af961-subtitle {
+    font-size: 14px;
+    color: #64748B;
+    margin-bottom: 16px;
+}
+
+.st-key-af961_contacts {
+    background: white;
+    padding: 14px;
+    border: 1px solid #E2E8F0;
+    border-radius: 16px;
+}
+
+.st-key-af961_contacts [class*="st-key-af961_contact_"] {
+    padding: 6px;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    transition: background .15s ease;
+}
+
+.st-key-af961_contacts [class*="st-key-af961_contact_"]:hover {
+    background: #F1F5F9;
+}
+
+.st-key-af961_contacts [class*="st-key-af961_contact_active_"] {
+    background: #DDF2E9 !important;
+    border-color: #B7E3CF !important;
+}
+
+.st-key-af961_contacts button {
+    background: transparent !important;
+    color: #14263D !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    justify-content: flex-start !important;
+    text-align: left !important;
+    padding: 8px !important;
+    min-height: 48px;
+    border-radius: 10px;
+}
+
+.st-key-af961_contacts button:hover {
+    background: rgba(5,150,105,.07) !important;
+}
+
+.st-key-af961_contacts button p {
+    font-size: 14px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.st-key-af961_contacts button code {
+    display: inline-flex;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    justify-content: center;
+    align-items: center;
+    color: white !important;
+    background: linear-gradient(135deg,#14263D,#059669);
+    margin-right: 7px;
+    font-size: 12px;
+    font-weight: 700;
+    vertical-align: middle;
+}
+
+.af961-contact-role {
+    font-size: 11px;
+    color: #64748B;
+    margin-left: 12px;
+}
+
+.af961-preview {
+    font-size: 12px;
+    color: #64748B;
+    padding: 2px 12px 8px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.af961-unread {
+    display: inline-block;
+    background: #059669;
+    color: white;
+    border-radius: 20px;
+    padding: 2px 8px;
+    font-size: 11px;
+    margin-left: 12px;
+    font-weight: 700;
+}
+
+.af96-header {
+    padding: 14px 18px;
+    border-radius: 16px;
+}
+
+.af96-chat {
+    height: 420px;
+    background: #FFFFFF;
+    padding: 24px;
+    gap: 12px;
+}
+
+.af96-message {
+    max-width: 80%;
+    font-size: 14px;
+    padding: 10px 15px;
+}
+
+.af96-sent {
+    background: #DDF2E9;
+}
+
+.af96-received {
+    background: #EDF2F7;
+}
+
+.af961-empty-chat {
+    border: 1px solid #E2E8F0;
+    background: #FFFFFF;
+    border-radius: 16px;
+    min-height: 420px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    text-align: center;
+    padding: 24px;
+    color: #64748B;
+}
+
+.af961-empty-icon {
+    width: 62px;
+    height: 62px;
+    background: #DDF2E9;
+    color: #047857;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 18px;
+    font-size: 28px;
+    margin-bottom: 18px;
+}
+
+.af961-empty-title {
+    color: #14263D;
+    font-size: 19px;
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+.st-key-af961_composer textarea {
+    background: white !important;
+    border-radius: 12px !important;
+    font-size: 14px;
+}
+
+.st-key-af961_composer button {
+    border-radius: 11px !important;
+}
+
+</style>
+"""
+
+
+# ==========================================
+# NOMS ET IDENTIFIANTS
+# ==========================================
+
+def contact_name(contact):
+
+    import re
+
+    name = str(
+        contact.get("display_name") or ""
+    ).strip()
+
+    email = str(
+        contact.get("email") or ""
+    ).strip()
+
+    # Les anciens comptes sans profil peuvent
+    # utiliser leur identifiant comme libelle.
+
+    if not name or name.casefold() == email.casefold():
+
+        local = email.split("@")[0]
+
+        name = re.sub(
+            r"[._-]+", " ", local
+        ).strip().title()
+
+    return " ".join(
+        name.split()
+    )[:120] or "Collaborateur"
+
+
+def safe_button_text(value):
+
+    import string
+
+    value = " ".join(str(value).split())
+
+    return "".join(
+        "\\" + char
+        if char in string.punctuation
+        else char
+        for char in value
+    )
+
+
+def contact_initials(name):
+
+    words = name.split()
+
+    letters = [
+        word[0].upper()
+        for word in words
+        if word and word[0].isalnum()
+    ]
+
+    if len(letters) >= 2:
+        return letters[0] + letters[-1]
+
+    cleaned = "".join(
+        char for char in name
+        if char.isalnum()
+    )
+
+    return cleaned[:2].upper() or "AF"
+
+
+# ==========================================
+# APERCUS DES CONVERSATIONS RECENTES
+# ==========================================
+
+def recent_previews(org_id, uid):
+
+    rows = api(
+
+        "GET",
+
+        TABLE,
+
+        params={
+
+            "organization_id": "eq." + org_id,
+
+            "or": (
+                f"(sender_id.eq.{uid},"
+                f"recipient_id.eq.{uid})"
+            ),
+
+            "select": (
+                "sender_id,recipient_id,"
+                "content,created_at"
+            ),
+
+            "order": "created_at.desc,id.desc",
+
+            "limit": 200
+
+        }
+
+    ) or []
+
+    previews = {}
+
+    for message in rows:
+
+        own = message["sender_id"] == uid
+
+        peer = (
+            message["recipient_id"]
+            if own else message["sender_id"]
+        )
+
+        if peer in previews:
+            continue
+
+        content = " ".join(
+            message["content"].split()
+        )
+
+        if len(content) > 85:
+            content = content[:82] + "..."
+
+        if own:
+            content = "Vous : " + content
+
+        previews[peer] = {
+
+            "text": content,
+
+            "date": message["created_at"]
+
+        }
+
+    return previews
+
+
+def select_contact(org_id, peer):
+
+    st.session_state[
+        "af961_selected_" + org_id
+    ] = peer
+
+    st.session_state[
+        "af96_page_" + org_id + "_" + peer
+    ] = 0
+
+
+# ==========================================
+# CARTE DE CONTACT
+# ==========================================
+
+def render_contact_card(
+    contact, org_id, selected, previews
+):
+
+    peer = contact["user_id"]
+
+    name = contact_name(contact)
+
+    avatar = contact_initials(name)
+
+    role = contact.get("position") or ROLES.get(
+        contact.get("role"),
+        "Collaborateur"
+    )
+
+    count = int(
+        contact.get("unread") or 0
+    )
+
+    active = peer == selected
+
+    prefix = (
+        "af961_contact_active_"
+        if active
+        else "af961_contact_idle_"
+    )
+
+    preview = previews.get(peer, {}).get(
+        "text", "Ouvrir la conversation"
+    )
+
+    with st.container(
+        key=prefix + org_id + "_" + peer
+    ):
+
+        label = (
+            f"`{avatar}`  "
+            f"**{safe_button_text(name)}**"
+        )
+
+        st.button(
+
+            label,
+
+            key="af961_open_" + org_id + "_" + peer,
+
+            use_container_width=True,
+
+            on_click=select_contact,
+
+            args=(org_id, peer)
+
+        )
+
+        badge = ""
+
+        if count:
+
+            badge = (
+                '<span class="af961-unread">'
+                f'{count} non lu'
+                f'{"s" if count > 1 else ""}'
+                '</span>'
+            )
+
+        st.html(
+            f"""
+<div class="af961-contact-role">
+    {escape(str(role))}
+    {badge}
+</div>
+<div class="af961-preview">
+    {escape(preview)}
+</div>
+"""
+        )
+
+
+def empty_conversation():
+
+    st.html("""
+<div class="af961-empty-chat">
+
+    <div class="af961-empty-icon">✉</div>
+
+    <div class="af961-empty-title">
+        Vos conversations
+    </div>
+
+    <div>
+        Sélectionnez un collaborateur
+        pour commencer à échanger.
+    </div>
+
+</div>
+""")
+
+
+
 def afficher_messaging_v96():
 
     from enterprise_v9 import (
@@ -486,18 +914,16 @@ def afficher_messaging_v96():
         st.error("Connexion requise.")
         return
 
-    st.html(STYLE)
+    st.html(STYLE + PREMIUM_STYLE)
 
-    st.markdown("""
-<div class="hero">
-    <p>ADMINFLOW / COLLABORATION</p>
-    <h1>Messagerie interne</h1>
-    <p>
-        Échangez avec les collaborateurs
-        de votre entreprise.
-    </p>
+    st.html("""
+<div class="af961-title">
+    Messagerie interne
 </div>
-""", unsafe_allow_html=True)
+<div class="af961-subtitle">
+    Échangez avec vos collaborateurs.
+</div>
+""")
 
     try:
 
@@ -602,22 +1028,9 @@ def afficher_messaging_v96():
 
     )
 
-    c1, c2 = st.columns(2)
-
-    c1.metric(
-
-        "Collaborateurs",
-
-        len(contacts)
-
-    )
-
-    c2.metric(
-
-        "Messages non lus",
-
-        unread
-
+    st.caption(
+        f"{len(contacts)} collaborateur(s)"
+        f" · {unread} message(s) non lu(s)"
     )
 
     if not contacts:
@@ -633,126 +1046,118 @@ def afficher_messaging_v96():
         return
 
 
-    # ANNUAIRE ET CONVERSATION
+    # CONVERSATIONS PREMIUM
 
-    left, right = st.columns([1, 2])
+    try:
+
+        previews = recent_previews(org_id, uid)
+
+    except CloudError:
+
+        previews = {}
+
+    index = {
+        c["user_id"]: c
+        for c in contacts
+    }
+
+    selected_key = "af961_selected_" + org_id
+
+    # Conserver la conversation ouverte
+    # dans l'ancienne interface.
+
+    if selected_key not in st.session_state:
+
+        previous = st.session_state.get(
+            "af96_peer_" + org_id
+        )
+
+        st.session_state[selected_key] = (
+            previous if previous in index
+            else None
+        )
+
+    peer = st.session_state.get(selected_key)
+
+    if peer not in index:
+
+        peer = None
+
+        st.session_state[selected_key] = None
+
+    left, right = st.columns([1, 2.2])
 
     with left:
 
-        st.subheader("Collaborateurs")
+        with st.container(key="af961_contacts"):
 
-        search = st.text_input(
+            st.markdown("#### Conversations")
 
-            "Rechercher",
+            search = st.text_input(
 
-            placeholder="Nom, fonction, adresse e-mail",
+                "Rechercher un collaborateur",
 
-            key="af96_search_" + org_id
+                placeholder="Rechercher...",
 
-        ).strip().casefold()
+                label_visibility="collapsed",
 
-        visible = [
+                key="af96_search_" + org_id
 
-            c for c in contacts
+            ).strip().casefold()
 
-            if search in (
+            visible = [
 
-                c["display_name"]
+                c for c in contacts
 
-                + " "
+                if search in (
+                    contact_name(c)
+                    + " "
+                    + str(c.get("position") or "")
+                    + " "
+                    + str(c.get("email") or "")
+                ).casefold()
 
-                + c.get("position", "")
+            ]
 
-                + " "
+            # Les conversations recentes
+            # apparaissent en premier.
 
-                + c.get("email", "")
+            visible.sort(
 
-            ).casefold()
+                key=lambda c: (
 
-        ]
+                    previews.get(
+                        c["user_id"], {}
+                    ).get("date", ""),
 
-        if not visible:
+                    int(c.get("unread") or 0)
 
-            st.info("Aucun résultat.")
-            return
+                ),
 
-        index = {
-
-            c["user_id"]: c
-
-            for c in visible
-
-        }
-
-        choices = [None] + list(index)
-
-        peer_key = "af96_peer_" + org_id
-
-        if (
-
-            peer_key in st.session_state
-
-            and st.session_state[peer_key]
-            not in choices
-
-        ):
-
-            st.session_state[peer_key] = None
-
-        def contact_label(value):
-
-            if value is None:
-
-                return "Choisir un collaborateur"
-
-            contact = index[value]
-
-            count = int(
-                contact.get("unread") or 0
-            )
-
-            label = (
-
-                contact["display_name"]
-
-                + " · "
-
-                + contact.get("email", "")
+                reverse=True
 
             )
 
-            if count:
+            with st.container(height=420, border=False):
 
-                label += f"  ({count} non lu"
+                if not visible:
 
-                label += "s)" if count > 1 else ")"
+                    st.caption("Aucun collaborateur trouvé.")
 
-            return label
+                for contact in visible:
 
-        peer = st.radio(
-
-            "Conversations",
-
-            choices,
-
-            format_func=contact_label,
-
-            key=peer_key,
-
-            label_visibility="collapsed"
-
-        )
+                    render_contact_card(
+                        contact,
+                        org_id,
+                        peer,
+                        previews
+                    )
 
     with right:
 
         if peer is None:
 
-            st.info(
-
-                "Sélectionnez un collaborateur "
-                "pour ouvrir une conversation."
-
-            )
+            empty_conversation()
 
             return
 
@@ -875,35 +1280,46 @@ def afficher_messaging_v96():
                 "af96_clear", None
             )
 
-        with st.form(
+        with st.container(key="af961_composer"):
 
-            "af96_send_" + thread
+            with st.form(
+                "af96_send_" + thread,
+                border=False
+            ):
 
-        ):
+                text_column, send_column = st.columns(
+                    [4, 1.4]
+                )
 
-            content = st.text_area(
+                with text_column:
 
-                "Votre message",
+                    content = st.text_area(
 
-                placeholder="Écrivez votre message...",
+                        "Votre message",
 
-                max_chars=4000,
+                        placeholder="Écrire un message...",
 
-                key=draft_key,
+                        label_visibility="collapsed",
 
-                height=100
+                        max_chars=4000,
 
-            )
+                        key=draft_key,
 
-            submit = st.form_submit_button(
+                        height=80
 
-                "Envoyer le message",
+                    )
 
-                type="primary",
+                with send_column:
 
-                use_container_width=True
+                    submit = st.form_submit_button(
 
-            )
+                        "Envoyer",
+
+                        type="primary",
+
+                        use_container_width=True
+
+                    )
 
         if submit:
 
