@@ -191,7 +191,8 @@ GROUPS = [
         ("Sauvegardes Cloud", "Sauvegardes Cloud", "cloud_upload")
     ]),
     ("MON ESPACE", [
-        ("Messagerie interne", "Messagerie interne", "chat")
+        ("Messagerie interne", "Messagerie interne", "chat"),
+        ("Collaboration entreprise", "Collaboration entreprise", "groups")
     ]),
     ("PARAMÈTRES", [
         ("Mon entreprise", "Mon entreprise", "apartment")
@@ -229,6 +230,18 @@ def render_navigation():
             )
 
             for route, label, icon in items:
+
+                if route == "Messagerie interne":
+
+                    from collaboration_v97 import render_message_nav
+
+                    render_message_nav(active)
+
+                    continue
+
+                if route == "Collaboration entreprise":
+
+                    continue
 
                 st.button(
                     label,

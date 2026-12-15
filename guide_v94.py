@@ -805,23 +805,12 @@ def reader_navigation():
 
         st.caption("MON ESPACE")
 
-        if st.button(
-            "Messagerie interne",
-            icon=":material/chat:",
-            key="af96_reader_chat",
-            type=(
-                "primary"
-                if current == "messages"
-                else "secondary"
-            ),
-            use_container_width=True
-        ):
+        from collaboration_v97 import render_message_nav
 
-            st.session_state[
-                "af94_reader_page"
-            ] = "messages"
-
-            st.rerun()
+        render_message_nav(
+            current,
+            reader=True
+        )
 
         st.caption("ASSISTANCE")
 

@@ -577,6 +577,14 @@ def require_workspace():
 
             afficher_messaging_v96()
 
+        elif st.session_state.get(
+            "af94_reader_page"
+        ) == "groups":
+
+            from collaboration_v97 import afficher_collaboration_v97
+
+            afficher_collaboration_v97()
+
         else:
 
             reader_workspace()
@@ -829,6 +837,24 @@ def afficher_enterprise_v9():
         return
 
     # ESPACE ENTREPRISE
+
+    if st.button(
+
+        "Ouvrir les conversations de mon entreprise",
+
+        icon=":material/groups:",
+
+        use_container_width=True
+
+    ):
+
+        st.session_state["af97_org"] = current["id"]
+
+        st.session_state["af_ui_page"] = (
+            "Collaboration entreprise"
+        )
+
+        st.rerun()
 
     st.caption(
         "Les nouvelles sauvegardes sont partagées "

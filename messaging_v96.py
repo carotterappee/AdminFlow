@@ -1046,15 +1046,12 @@ def afficher_messaging_v96():
         return
 
 
-    # CONVERSATIONS PREMIUM
-
-    try:
-
-        previews = recent_previews(org_id, uid)
-
-    except CloudError:
-
-        previews = {}
+    from collaboration_v97 import (
+        direct_contacts,
+        show_history,
+        share_panel,
+        download_panel
+    )
 
     index = {
         c["user_id"]: c
@@ -1089,69 +1086,7 @@ def afficher_messaging_v96():
 
     with left:
 
-        with st.container(key="af961_contacts"):
-
-            st.markdown("#### Conversations")
-
-            search = st.text_input(
-
-                "Rechercher un collaborateur",
-
-                placeholder="Rechercher...",
-
-                label_visibility="collapsed",
-
-                key="af96_search_" + org_id
-
-            ).strip().casefold()
-
-            visible = [
-
-                c for c in contacts
-
-                if search in (
-                    contact_name(c)
-                    + " "
-                    + str(c.get("position") or "")
-                    + " "
-                    + str(c.get("email") or "")
-                ).casefold()
-
-            ]
-
-            # Les conversations recentes
-            # apparaissent en premier.
-
-            visible.sort(
-
-                key=lambda c: (
-
-                    previews.get(
-                        c["user_id"], {}
-                    ).get("date", ""),
-
-                    int(c.get("unread") or 0)
-
-                ),
-
-                reverse=True
-
-            )
-
-            with st.container(height=420, border=False):
-
-                if not visible:
-
-                    st.caption("Aucun collaborateur trouvé.")
-
-                for contact in visible:
-
-                    render_contact_card(
-                        contact,
-                        org_id,
-                        peer,
-                        previews
-                    )
+        direct_contacts(org_id, uid, peer)
 
     with right:
 
@@ -1169,100 +1104,12 @@ def afficher_messaging_v96():
 
         page_key = "af96_page_" + thread
 
-        page = st.session_state.get(
-
-            page_key, 0
-
+        show_history(
+            "direct",
+            org_id,
+            uid,
+            peer
         )
-
-        try:
-
-            rows = messages(
-
-                org_id,
-
-                uid,
-
-                peer,
-
-                page
-
-            )
-
-        except CloudError as error:
-
-            st.error(str(error))
-            return
-
-        nav1, nav2 = st.columns(2)
-
-        if nav1.button(
-
-            "Messages récents",
-
-            disabled=page == 0,
-
-            key="af96_recent_" + thread,
-
-            use_container_width=True
-
-        ):
-
-            st.session_state[page_key] = max(
-
-                0, page - 1
-
-            )
-
-            st.rerun()
-
-        if nav2.button(
-
-            "Messages plus anciens",
-
-            disabled=len(rows) < PAGE_SIZE,
-
-            key="af96_older_" + thread,
-
-            use_container_width=True
-
-        ):
-
-            st.session_state[page_key] = page + 1
-
-            st.rerun()
-
-        render_messages(rows, uid)
-
-        try:
-
-            mark_read(
-
-                org_id,
-
-                peer,
-
-                rows,
-
-                uid
-
-            )
-
-        except CloudError:
-
-            st.warning(
-
-                "Accusé de lecture indisponible."
-
-            )
-
-        st.caption(
-
-            "Horaires UTC · Les compteurs sont "
-            "actualisés au prochain rafraîchissement."
-
-        )
-
 
         # REDACTION DU MESSAGE
 
@@ -1358,6 +1205,14 @@ def afficher_messaging_v96():
                     "Actualisez avant de réessayer."
 
                 )
+
+        share_panel(
+            "direct", org_id, peer
+        )
+
+        download_panel(
+            "direct", org_id, uid, peer
+        )
 
         st.caption(
 
