@@ -593,6 +593,14 @@ def require_workspace():
 
             afficher_collaboration_v97()
 
+        elif st.session_state.get(
+            "af94_reader_page"
+        ) == "company":
+
+            from management_v99 import afficher_company_v99
+
+            afficher_company_v99()
+
         else:
 
             reader_workspace()
@@ -715,6 +723,14 @@ def reader_workspace():
 # ==========================================
 
 def afficher_enterprise_v9():
+
+    if context().get("id"):
+
+        from management_v99 import afficher_company_v99
+
+        afficher_company_v99()
+
+        return
 
     from archive_v8 import CloudError
 

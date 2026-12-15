@@ -1281,6 +1281,10 @@ def afficher_calendrier():
 
         )
 
+    from management_v99 import add_assignment_dates
+
+    add_assignment_dates(add_entry)
+
     for event in events:
 
         add_entry(
@@ -1671,6 +1675,10 @@ def afficher_notifications():
                     open_from_notification(item["id"])
 
                     st.rerun()
+
+    from management_v99 import assignment_notifications
+
+    assignment_notifications()
 
     st.caption(
         "Les alertes de dossiers disparaissent "
@@ -2113,9 +2121,11 @@ def afficher_personal_v98():
 
     from messaging_v96 import afficher_messaging_v96
 
+    from management_v99 import afficher_mes_dossiers
+
     routes = {
 
-        "Mes dossiers": afficher_dossiers,
+        "Mes dossiers": afficher_mes_dossiers,
 
         "Mon calendrier": afficher_calendrier,
 
@@ -2236,7 +2246,7 @@ def afficher_personal_v98():
 
         )
 
-        st.caption("AdminFlow • Version 0.9.8")
+        st.caption("AdminFlow • Version 0.9.9")
 
     routes[active]()
 

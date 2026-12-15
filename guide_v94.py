@@ -877,6 +877,31 @@ def reader_navigation():
             scope="groups"
         )
 
+        st.caption("ENTREPRISE")
+
+        if st.button(
+
+            "Mon entreprise",
+
+            icon=":material/apartment:",
+
+            key="af99_reader_company",
+
+            type=(
+                "primary" if current == "company"
+                else "secondary"
+            ),
+
+            use_container_width=True
+
+        ):
+
+            st.session_state[
+                "af94_reader_page"
+            ] = "company"
+
+            st.rerun()
+
         st.caption("ASSISTANCE")
 
         if st.button(

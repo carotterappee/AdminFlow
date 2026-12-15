@@ -150,6 +150,10 @@ def render_header(workspace):
         workspace.get("name") or "Espace personnel"
     ))
 
+    from management_v99 import logo_markup
+
+    company_logo = logo_markup(workspace.get("id"))
+
     detail = (
         "Espace professionnel"
         if workspace.get("id")
@@ -165,6 +169,7 @@ def render_header(workspace):
         <span>ESPACE ACTIF</span>
         <span class="af-dot"></span>
     </div>
+    {company_logo}
     <div class="af-company-name">{name}</div>
     <div class="af-company-detail">{detail}</div>
 </div>
@@ -191,7 +196,8 @@ GROUPS = [
         ("Sauvegardes Cloud", "Sauvegardes Cloud", "cloud_upload")
     ]),
     ("COLLABORATION", [
-        ("Collaboration entreprise", "Collaboration entreprise", "groups")
+        ("Collaboration entreprise", "Collaboration entreprise", "groups"),
+        ("Missions d'équipe", "Missions d'équipe", "assignment")
     ]),
     ("PARAMÈTRES", [
         ("Mon entreprise", "Mon entreprise", "apartment")
@@ -208,9 +214,27 @@ def select_page(route):
 
 def render_navigation():
 
+    from enterprise_v9 import is_owner
+
+    groups = [
+
+        (
+            title,
+
+            [
+                item for item in items
+                if item[0] != "Missions d'équipe"
+                or is_owner()
+            ]
+        )
+
+        for title, items in GROUPS
+
+    ]
+
     routes = {
         route
-        for _, items in GROUPS
+        for _, items in groups
         for route, _, _ in items
     }
 
@@ -221,7 +245,7 @@ def render_navigation():
 
     with st.container(key="af_ui_nav"):
 
-        for title, items in GROUPS:
+        for title, items in groups:
 
             st.markdown(
                 f'<div class="af-menu-title">{title}</div>',
