@@ -190,8 +190,7 @@ GROUPS = [
         ("Connexions comptables", "Connexions comptables", "link"),
         ("Sauvegardes Cloud", "Sauvegardes Cloud", "cloud_upload")
     ]),
-    ("MON ESPACE", [
-        ("Messagerie interne", "Messagerie interne", "chat"),
+    ("COLLABORATION", [
         ("Collaboration entreprise", "Collaboration entreprise", "groups")
     ]),
     ("PARAMÈTRES", [
@@ -231,15 +230,11 @@ def render_navigation():
 
             for route, label, icon in items:
 
-                if route == "Messagerie interne":
+                if route == "Collaboration entreprise":
 
                     from collaboration_v97 import render_message_nav
 
-                    render_message_nav(active)
-
-                    continue
-
-                if route == "Collaboration entreprise":
+                    render_message_nav(active, scope="groups")
 
                     continue
 
@@ -294,12 +289,16 @@ def render_account(account, workspace, roles, logout):
 
     email = escape(email)
     initials = escape(initials)
+
+    from personal_v98 import avatar_markup
+
+    avatar = avatar_markup(initials)
     role = escape(str(role))
 
     st.markdown(
         f"""
 <div class="af-profile">
-    <div class="af-avatar">{initials}</div>
+    <div class="af-avatar">{avatar}</div>
     <div class="af-profile-info">
         <div class="af-connected">Connecté en tant que</div>
         <div class="af-email">{display_name}</div>

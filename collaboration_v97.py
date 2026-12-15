@@ -51,7 +51,7 @@ def count_label(count):
 
 
 @st.fragment(run_every="15s")
-def render_message_nav(active, reader=False):
+def render_message_nav(active, reader=False, scope="both"):
 
     try:
 
@@ -83,6 +83,14 @@ def render_message_nav(active, reader=False):
     ]
 
     for name, reader_route, icon, unread in routes:
+
+        if scope == "groups" and reader_route != "groups":
+
+            continue
+
+        if scope == "direct" and reader_route != "messages":
+
+            continue
 
         route = reader_route if reader else name
 

@@ -43,6 +43,18 @@ TARGETS = {
     "Consulter les archives":
         ".st-key-af94_reader_archives button",
 
+    "Mes dossiers personnels":
+        ".st-key-af98_nav_dossiers button",
+
+    "Mon calendrier professionnel":
+        ".st-key-af98_nav_calendar button",
+
+    "Votre messagerie personnelle":
+        ".st-key-af98_nav_messages button",
+
+    "Mes notifications":
+        ".st-key-af98_nav_notifications button",
+
     "Confidentialité":
         ".af-profile"
 }

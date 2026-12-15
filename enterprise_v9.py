@@ -547,6 +547,14 @@ def require_workspace():
     # Les lecteurs disposent exclusivement
     # d'une interface de consultation.
 
+    if context()["role"] == "personal":
+
+        from personal_v98 import afficher_personal_v98
+
+        afficher_personal_v98()
+
+        st.stop()
+
     if context()["role"] == "viewer":
 
         from ui_sidebar import render_account

@@ -84,7 +84,15 @@ def profile():
 
 def preference_key(section):
 
-    return "af94_" + section + "_" + current_role()
+    role = current_role()
+
+    if role == "personal" and section in (
+        "tour", "session_seen"
+    ):
+
+        return "af98_" + section + "_personal"
+
+    return "af94_" + section + "_" + role
 
 
 def save_preference(key, value):
@@ -276,14 +284,66 @@ FINISH = (
     "Vous êtes prêt !",
     "Vous connaissez maintenant les principales "
     "fonctionnalités disponibles dans votre espace.",
-    "Vous pouvez retrouver ce guide et votre "
-    "checklist dans la rubrique Assistance."
+    "Vous pouvez retrouver ce guide dans la "
+    "rubrique Assistance."
 )
 
 
 def guide_steps():
 
     role = current_role()
+
+    if role == "personal":
+
+        return [
+
+            WELCOME,
+
+            WORKSPACE,
+
+            WORKSPACE_CHOICE,
+
+            (
+                "📁",
+                "Mes dossiers personnels",
+                "Organisez vos documents, consignes et "
+                "étapes de travail dans vos dossiers privés.",
+                "Une échéance dépassée place automatiquement "
+                "le dossier non terminé dans les urgences."
+            ),
+
+            (
+                "📅",
+                "Mon calendrier professionnel",
+                "Retrouvez vos rendez-vous et les dates "
+                "de travail et de remise de vos dossiers.",
+                "Les échéances de dossiers apparaissent "
+                "automatiquement dans le calendrier."
+            ),
+
+            (
+                "💬",
+                "Votre messagerie personnelle",
+                "Échangez individuellement avec les "
+                "membres de vos entreprises.",
+                "Les conversations restent séparées "
+                "par entreprise."
+            ),
+
+            (
+                "🔔",
+                "Mes notifications",
+                "Retrouvez vos messages non lus et "
+                "vos échéances importantes.",
+                "Les alertes sont consultables "
+                "dans votre espace personnel."
+            ),
+
+            PRIVACY,
+
+            FINISH
+
+        ]
 
     if role == "viewer":
 
@@ -419,7 +479,11 @@ def leave_guide():
 
         st.session_state[
             "af_ui_page"
-        ] = "Vue d'ensemble"
+        ] = (
+            "Mes dossiers"
+            if current_role() == "personal"
+            else "Vue d'ensemble"
+        )
 
     st.rerun()
 
@@ -809,7 +873,8 @@ def reader_navigation():
 
         render_message_nav(
             current,
-            reader=True
+            reader=True,
+            scope="groups"
         )
 
         st.caption("ASSISTANCE")
