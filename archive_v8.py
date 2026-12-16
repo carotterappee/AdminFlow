@@ -166,7 +166,14 @@ def connexion(email, password):
     # Nettoyer les données temporaires avant
     # de démarrer une nouvelle session utilisateur.
 
+    pending_oauth = st.session_state.get(
+        "af101_callback"
+    )
+
     st.session_state.clear()
+
+    if pending_oauth:
+        st.session_state["af101_callback"] = pending_oauth
 
     st.session_state[AUTH] = {
         "token": data["access_token"],

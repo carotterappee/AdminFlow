@@ -195,7 +195,7 @@ def message_gmail(token, message_id):
     )
 
 
-def scanner_gmail(token):
+def scanner_gmail(token, invoices_only=False):
 
     liste = requete(
         GMAIL + "/messages",
@@ -206,6 +206,11 @@ def scanner_gmail(token):
                 "newer_than:30d "
                 "{filename:pdf filename:jpg "
                 "filename:jpeg filename:png}"
+                + (
+                    " {facture invoice billing "
+                    "filename:facture filename:invoice}"
+                    if invoices_only else ""
+                )
             ),
             "maxResults": 10
         }

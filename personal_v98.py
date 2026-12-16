@@ -2246,7 +2246,7 @@ def afficher_personal_v98():
 
         )
 
-        st.caption("AdminFlow • Version 0.9.9")
+        st.caption("AdminFlow • Version 0.10.1")
 
     routes[active]()
 

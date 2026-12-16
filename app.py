@@ -12,6 +12,14 @@ st.set_page_config(
 from archive_v8 import verifier_session
 verifier_session()
 
+from gmail_v101 import (
+    capture_callback,
+    finish_callback
+)
+
+capture_callback()
+finish_callback()
+
 # DESIGN
 st.markdown("""
 <style>
@@ -244,7 +252,7 @@ with st.sidebar:
         logout
     )
 
-    st.caption("AdminFlow • Version 0.9.9")
+    st.caption("AdminFlow • Version 0.10.1")
     st.caption("Prototype de controle administratif")
 
 if page == "Centre documentaire":
@@ -263,8 +271,8 @@ if page == "Centre opérationnel":
     st.stop()
 
 if page == "Centre de messagerie":
-    from mail_v6 import afficher_mail_v6
-    afficher_mail_v6()
+    from gmail_v101 import afficher_gmail_v101
+    afficher_gmail_v101()
     st.stop()
 
 if page == "Connexions comptables":
