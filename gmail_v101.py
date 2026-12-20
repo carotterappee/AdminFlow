@@ -137,6 +137,37 @@ def pkce_challenge(verifier):
 # PREPARER LA CONNEXION
 # ==========================================
 
+def scope_allowed():
+
+    from enterprise_v9 import user, context
+
+    if not user():
+        return False
+
+    workspace = context()
+
+    return (
+        (
+            workspace.get("id") is None
+            and workspace.get("role") == "personal"
+        )
+        or (
+            workspace.get("id") is not None
+            and workspace.get("role") == "owner"
+        )
+    )
+
+
+def personal_scope():
+
+    from enterprise_v9 import context
+
+    return (
+        context().get("role") == "personal"
+        and context().get("id") is None
+    )
+
+
 def create_authorization():
 
     from enterprise_v9 import (
@@ -149,19 +180,25 @@ def create_authorization():
 
     org_id = context().get("id")
 
-    organizations = list_organizations()
-
-    allowed = any(
-        item["id"] == org_id
-        and item["role"] == "owner"
-        for item in organizations
-    )
-
-    if not account or not allowed:
+    if not scope_allowed():
 
         raise CloudError(
-            "Connexion réservée à l'administrateur."
+            "Connexion non autorisée dans cet espace."
         )
+
+    if org_id is not None:
+
+        allowed = any(
+            item["id"] == org_id
+            and item["role"] == "owner"
+            for item in list_organizations()
+        )
+
+        if not allowed:
+
+            raise CloudError(
+                "Connexion réservée à l'administrateur."
+            )
 
     client_id, secret, redirect = config()
 
@@ -483,27 +520,33 @@ def finish_callback():
 
         org_id = rows[0]["organization_id"]
 
-        organization = next(
+        if org_id is None:
 
-            (
+            organization = {
+                "id": None,
+                "name": "Espace personnel",
+                "role": "personal"
+            }
 
-                org for org in list_organizations()
+        else:
 
-                if org["id"] == org_id
+            organization = next(
 
-                and org["role"] == "owner"
+                (
+                    org for org in list_organizations()
+                    if org["id"] == org_id
+                    and org["role"] == "owner"
+                ),
 
-            ),
+                None
 
-            None
-
-        )
-
-        if not organization:
-
-            raise CloudError(
-                "Accès à l'entreprise refusé."
             )
+
+            if not organization:
+
+                raise CloudError(
+                    "Accès à l'entreprise refusé."
+                )
 
         token, expiry = exchange_code(
 
@@ -540,7 +583,7 @@ def finish_callback():
 
             "name": organization["name"],
 
-            "role": "owner"
+            "role": organization["role"]
 
         }
 
@@ -561,11 +604,25 @@ def finish_callback():
         # Revenir directement au connecteur,
         # sans rouvrir le guide durant cette session.
 
-        st.session_state["af94_session_seen_owner"] = True
+        if org_id is None:
 
-        st.session_state["af_ui_page"] = (
-            "Centre de messagerie"
-        )
+            st.session_state[
+                "af98_session_seen_personal"
+            ] = True
+
+            st.session_state["af_ui_page"] = (
+                "Mes e-mails"
+            )
+
+        else:
+
+            st.session_state[
+                "af94_session_seen_owner"
+            ] = True
+
+            st.session_state["af_ui_page"] = (
+                "Centre de messagerie"
+            )
 
         st.session_state["af101_flash"] = (
             "Connexion Gmail réussie."
@@ -616,7 +673,7 @@ def active_connection():
         or connection["organization_id"]
             != context().get("id")
 
-        or context().get("role") != "owner"
+        or not scope_allowed()
 
         or connection["expires"] <= time.time()
 
@@ -748,31 +805,210 @@ def transfer_documents(connection, rows, selected):
 # INTERFACE DU CENTRE DE MESSAGERIE
 # ==========================================
 
+def save_private_queue(queue):
+
+    if not personal_scope():
+        return
+
+    import uuid
+    import mimetypes
+
+    from personal_v98 import (
+        get_dossiers,
+        folder,
+        clean_filename,
+        storage_upload
+    )
+
+    with st.container(border=True):
+
+        st.subheader(
+            "Enregistrer dans un dossier privé"
+        )
+
+        st.caption(
+            "Ces documents ne sont pas transmis "
+            "à votre entreprise."
+        )
+
+        try:
+
+            dossiers = get_dossiers()
+
+        except CloudError as error:
+
+            st.error(str(error))
+            return
+
+        if not dossiers:
+
+            st.info(
+                "Créez d'abord un dossier dans "
+                "Mes dossiers."
+            )
+
+            return
+
+        index = {
+            item["id"]: item["title"]
+            for item in dossiers
+        }
+
+        selected = st.selectbox(
+
+            "Choisir un dossier",
+
+            options=list(index),
+
+            index=None,
+
+            format_func=lambda key: index[key],
+
+            placeholder="Sélectionner un dossier",
+
+            key="af102_destination"
+
+        )
+
+        if st.button(
+
+            "Enregistrer les documents transférés",
+
+            disabled=selected is None,
+
+            icon=":material/save:",
+
+            type="primary",
+
+            use_container_width=True,
+
+            key="af102_save_private"
+
+        ):
+
+            if not personal_scope():
+                return
+
+            saved = set(
+                st.session_state.get(
+                    "af102_saved", []
+                )
+            )
+
+            successes = 0
+
+            for document in queue:
+
+                content = document["contenu"]
+
+                digest = hashlib.sha256(
+                    content
+                ).hexdigest()
+
+                marker = selected + ":" + digest
+
+                if marker in saved:
+                    continue
+
+                try:
+
+                    filename = clean_filename(
+                        document["nom"]
+                    )
+
+                    if not signature_valide(
+                        filename, content
+                    ):
+
+                        raise ValueError(
+                            "Format invalide."
+                        )
+
+                    if not 1 <= len(content) <= MAX_FILE:
+
+                        raise ValueError(
+                            "Taille non autorisée."
+                        )
+
+                    path = (
+                        folder(selected)
+                        + "/"
+                        + uuid.uuid4().hex
+                        + "__"
+                        + filename
+                    )
+
+                    mime = (
+                        mimetypes.guess_type(filename)[0]
+                        or "application/octet-stream"
+                    )
+
+                    storage_upload(
+                        path, content, mime
+                    )
+
+                    saved.add(marker)
+                    successes += 1
+
+                except (CloudError, ValueError):
+
+                    st.warning(
+                        "Enregistrement impossible : "
+                        + document["nom"]
+                    )
+
+            st.session_state["af102_saved"] = list(saved)
+
+            if successes:
+
+                st.success(
+                    f"{successes} document(s) "
+                    "enregistré(s) dans votre dossier."
+                )
+
+            else:
+
+                st.info(
+                    "Aucun nouveau document enregistré."
+                )
+
+
 def afficher_gmail_v101():
 
     from enterprise_v9 import context
 
     from personal_v98 import heading
 
-    heading(
-
-        "Centre de messagerie",
-
-        "Importez les factures reçues par e-mail."
-
-    )
-
-    if (
-        context().get("role") != "owner"
-        or not context().get("id")
-    ):
+    if not scope_allowed():
 
         st.info(
-            "La connexion des messageries est "
-            "réservée à l'administrateur."
+            "La connexion de la messagerie entreprise "
+            "est réservée à l'administrateur."
         )
 
         return
+
+    private = personal_scope()
+
+    heading(
+
+        "Mes e-mails"
+        if private
+        else "Centre de messagerie",
+
+        "Importez et classez vos pièces jointes privées."
+        if private
+        else "Importez les factures reçues par e-mail."
+
+    )
+
+    if private:
+
+        st.info(
+            "Espace privé : votre messagerie et vos "
+            "documents ne sont pas accessibles "
+            "aux administrateurs de votre entreprise."
+        )
 
     if "af101_flash" in st.session_state:
 
@@ -917,18 +1153,22 @@ def afficher_gmail_v101():
             st.subheader("Microsoft Outlook")
 
             st.caption(
-                "Connexion prévue dans la V0.10.2."
+                "Connexion prévue dans la V0.10.3."
             )
 
         return
 
-    st.markdown("### Rechercher les factures")
+    st.markdown(
+        "### Rechercher les pièces jointes"
+        if private
+        else "### Rechercher les factures"
+    )
 
     invoices_only = st.toggle(
 
         "Privilégier les e-mails de facturation",
 
-        value=True
+        value=not private
 
     )
 
@@ -1035,7 +1275,11 @@ def afficher_gmail_v101():
 
             if st.button(
 
-                "Transférer au Centre documentaire",
+                (
+                    "Importer dans Mes documents"
+                    if private
+                    else "Transférer au Centre documentaire"
+                ),
 
                 icon=":material/folder_open:",
 
@@ -1096,11 +1340,18 @@ def afficher_gmail_v101():
 
     if queue:
 
+        if private:
+            save_private_queue(queue)
+
         a, b = st.columns(2)
 
         if a.button(
 
-            "Ouvrir le Centre documentaire",
+            (
+                "Ouvrir Mes documents"
+                if private
+                else "Ouvrir le Centre documentaire"
+            ),
 
             type="primary",
 
@@ -1109,7 +1360,9 @@ def afficher_gmail_v101():
         ):
 
             st.session_state["af_ui_page"] = (
-                "Centre documentaire"
+                "Mes documents"
+                if private
+                else "Centre documentaire"
             )
 
             st.rerun()

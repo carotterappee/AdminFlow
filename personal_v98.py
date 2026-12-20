@@ -2123,7 +2123,14 @@ def afficher_personal_v98():
 
     from management_v99 import afficher_mes_dossiers
 
+    from gmail_v101 import afficher_gmail_v101
+    from documents import afficher_documents
+
     routes = {
+
+        "Mes e-mails": afficher_gmail_v101,
+
+        "Mes documents": afficher_documents,
 
         "Mes dossiers": afficher_mes_dossiers,
 
@@ -2173,6 +2180,10 @@ def afficher_personal_v98():
                     ("Mon calendrier", "calendar_month", "calendar"),
 
                     ("Messagerie interne", "chat", "messages"),
+
+                    ("Mes e-mails", "mail", "emails"),
+
+                    ("Mes documents", "description", "documents"),
 
                     ("Mes notifications", "notifications", "notifications")
 
@@ -2246,7 +2257,7 @@ def afficher_personal_v98():
 
         )
 
-        st.caption("AdminFlow • Version 0.10.1")
+        st.caption("AdminFlow • Version 0.10.2")
 
     routes[active]()
 
