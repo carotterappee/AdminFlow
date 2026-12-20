@@ -339,10 +339,24 @@ def exchange_code(code, state):
 
     if response.status_code != 200:
 
+        try:
+            error = response.json().get("error", "")
+        except (ValueError, AttributeError):
+            error = ""
+
+        if error not in {
+            "invalid_client",
+            "invalid_grant",
+            "redirect_uri_mismatch",
+            "invalid_request",
+            "unauthorized_client",
+            "invalid_scope"
+        }:
+            error = "unknown_error"
+
         raise CloudError(
-            "Google a refusé la connexion. "
-            "Vérifiez les identifiants OAuth "
-            "et l'adresse de redirection."
+            f"Erreur OAuth Google : {error} "
+            f"(HTTP {response.status_code})"
         )
 
     try:
