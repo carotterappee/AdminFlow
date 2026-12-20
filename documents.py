@@ -8,6 +8,14 @@ from io import BytesIO
 from pypdf import PdfReader
 from ocr_engine import extraire_document
 
+from classification_v104 import (
+    TYPES,
+    enrich_document,
+    alerts,
+    suggested_folder,
+    safe_csv_cell
+)
+
 
 def extraire_texte(contenu):
     reader = PdfReader(BytesIO(contenu))
@@ -117,7 +125,7 @@ def afficher_documents():
         st.subheader("Importer des documents")
 
         fichiers = st.file_uploader(
-            "Factures, interventions et photographies",
+            "Factures, devis, contrats et autres documents",
             type=["pdf", "jpg", "jpeg", "png"],
             accept_multiple_files=True,
             key="pdf_upload",
@@ -231,6 +239,22 @@ def afficher_documents():
                 analyse = analyser_document(
                     fichier.name, texte
                 )
+                analyse.update(
+                    enrich_document(fichier.name, texte)
+                )
+
+                if analyse["type"] == "Facture":
+
+                    if not analyse["numero_facture"]:
+
+                        analyse["numero_facture"] = (
+                            analyse["numero_document"]
+                        )
+
+                else:
+
+                    analyse["numero_facture"] = ""
+
                 analyse["lecture"] = methode
                 resultats.append(analyse)
 
@@ -269,9 +293,13 @@ def afficher_documents():
     )
 
     df = pd.DataFrame(resultats)
-    df["montant"] = pd.to_numeric(
-        df["montant"], errors="coerce"
-    ).astype(float)
+    for column in (
+        "montant", "tva", "total_ttc", "montant_du"
+    ):
+
+        df[column] = pd.to_numeric(
+            df[column], errors="coerce"
+        ).astype(float)
 
     identifiant = hashlib.sha256(
         ("|".join(empreintes) + str(forcer_ocr)).encode()
@@ -281,7 +309,11 @@ def afficher_documents():
         df,
         hide_index=True,
         use_container_width=True,
-        disabled=["document", "lecture"],
+        disabled=[
+            "document",
+            "lecture",
+            "indice_initial"
+        ],
         key=f"document_editor_{identifiant}",
         column_config={
             "lecture": st.column_config.TextColumn(
@@ -292,12 +324,7 @@ def afficher_documents():
             ),
             "type": st.column_config.SelectboxColumn(
                 "Type de document",
-                options=[
-                    "Facture",
-                    "Intervention",
-                    "À identifier",
-                    "Ignorer"
-                ],
+                options=TYPES,
                 required=True
             ),
             "reference": st.column_config.TextColumn(
@@ -308,9 +335,25 @@ def afficher_documents():
             ),
             "montant": st.column_config.NumberColumn(
                 "Montant HT",
-                min_value=0,
-                format="%.2f €"
-            )
+                format="%.2f"
+            ),
+            "tva": st.column_config.NumberColumn(
+                "TVA", format="%.2f"
+            ),
+            "total_ttc": st.column_config.NumberColumn(
+                "Total TTC", format="%.2f"
+            ),
+            "montant_du": st.column_config.NumberColumn(
+                "Montant dû", format="%.2f"
+            ),
+            "numero_document": "N° document",
+            "numero_facture": "N° facture",
+            "emetteur": "Émetteur / fournisseur",
+            "date_document": "Date (AAAA-MM-JJ)",
+            "echeance": "Échéance (AAAA-MM-JJ)",
+            "validite": "Validité (AAAA-MM-JJ)",
+            "devise": "Devise",
+            "indice_initial": "Indice initial"
         }
     )
 
@@ -321,10 +364,141 @@ def afficher_documents():
             st.text(texte[:30000])
             st.divider()
 
-    st.subheader("Validation et exportation")
+    st.divider()
+
+    st.subheader("Classement intelligent")
+
+    st.caption(
+        "Vérifiez les types et les informations "
+        "dans le tableau précédent. Les classements "
+        "sont des suggestions, pas des déplacements "
+        "automatiques de fichiers."
+    )
+
+    from personal_v98 import today
+
+    catalogue = resultat[
+        resultat["type"] != "Ignorer"
+    ].copy().fillna("")
+
+    if not catalogue.empty:
+
+        catalogue["classement"] = (
+            catalogue["type"].map(suggested_folder)
+        )
+
+        catalogue["alertes"] = [
+
+            alerts(row, today())
+
+            for row in catalogue.to_dict("records")
+
+        ]
+
+        unknown = int(
+            catalogue["type"].eq("À identifier").sum()
+        )
+
+        flagged = int(
+            catalogue["alertes"].ne("").sum()
+        )
+
+        x, y, z = st.columns(3)
+
+        x.metric(
+            "Documents identifiés",
+            len(catalogue) - unknown
+        )
+
+        y.metric("À identifier", unknown)
+
+        z.metric("Avec signalement", flagged)
+
+        st.dataframe(
+
+            catalogue[[
+                "document",
+                "type",
+                "emetteur",
+                "date_document",
+                "echeance",
+                "validite",
+                "classement",
+                "alertes"
+            ]],
+
+            hide_index=True,
+
+            use_container_width=True
+
+        )
+
+        for row in catalogue.to_dict("records"):
+
+            if row["alertes"]:
+
+                st.warning(
+                    row["document"]
+                    + " : "
+                    + row["alertes"]
+                )
+
+        st.caption(
+            "Une échéance dépassée ne prouve pas "
+            "qu'une facture est impayée."
+        )
+
+        safe = catalogue.apply(
+            lambda column: column.map(safe_csv_cell)
+        )
+
+        payload = safe.to_csv(
+            index=False
+        ).encode("utf-8-sig")
+
+        catalogue_id = hashlib.sha256(
+            payload
+        ).hexdigest()
+
+        reviewed = st.checkbox(
+
+            "J'ai vérifié le catalogue documentaire.",
+
+            key="af104_review_" + catalogue_id
+
+        )
+
+        st.download_button(
+
+            "Exporter le catalogue documentaire",
+
+            data=payload,
+
+            file_name="catalogue_adminflow.csv",
+
+            mime="text/csv",
+
+            disabled=not reviewed,
+
+            use_container_width=True
+
+        )
+
+    st.divider()
+
+    st.subheader(
+        "Exports spécifiques au contrôle de facturation"
+    )
+
+    st.caption(
+        "Seules les factures et interventions "
+        "sont concernées par ces exports."
+    )
 
     donnees = resultat[
-        resultat["type"] != "Ignorer"
+        resultat["type"].isin([
+            "Facture", "Intervention"
+        ])
     ].copy()
 
     for colonne in ["reference", "client"]:
@@ -344,9 +518,32 @@ def afficher_documents():
         st.info("Aucun document sélectionné pour l'export.")
         return
 
-    if (donnees["type"] == "À identifier").any():
-        st.warning("Identifiez chaque document ou choisissez Ignorer.")
+    if (
+        donnees["montant"].dropna().lt(0).any()
+    ):
+
+        st.warning(
+            "Montant négatif incompatible avec "
+            "le contrôle de facturation existant."
+        )
+
         return
+
+    if not donnees["devise"].isin(
+        ["EUR", "Non précisée"]
+    ).all():
+
+        st.warning(
+            "Le contrôle existant utilise des euros. "
+            "Vérifiez les devises avant export."
+        )
+
+        return
+
+    st.caption(
+        "Confirmez que les montants exportés "
+        "sont exprimés en euros."
+    )
 
     if (donnees["reference"] == "").any():
         st.warning("Renseignez toutes les références d'intervention.")
