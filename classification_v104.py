@@ -339,26 +339,22 @@ def parse_amount(value):
 
 def extract_amount(text, labels):
 
+    # Correction de la lecture dans les colonnes PDF.
+    boundary = r"(?:^[ \t]*(?:" + labels + r")[ \t]*:?|"
+    boundary += r"(?:[ \t]{2,}|\t+|(?<=%)[ \t]+)(?:" + labels + r")[ \t]*:)"
+
     values = re.findall(
-
-        r"^[ \t]*(?:" + labels + r")"
-        r"[ \t]*:?[ \t]*"
-        r"([+-]?\d[\d., \t]*)"
-        r"[ \t]*(?:€|eur|usd|gbp|chf|[$£])?"
-        r"[ \t]*$",
-
+        boundary
+        + r"[ \t]*([+-]?\d[\d., \t]*)"
+        + r"[ \t]*(?:€|eur|usd|gbp|chf|[$£])?"
+        + r"[ \t]*$",
         text,
-
         re.I | re.M
-
     )
 
     return unique(
-
         [parse_amount(value) for value in values],
-
         empty=None
-
     )
 
 
@@ -601,6 +597,9 @@ def alerts(row, today=None):
     vat = number(row.get("tva"))
 
     ttc = number(row.get("total_ttc"))
+
+    if kind == "Facture" and ht is None:
+        notes.append("Montant HT à vérifier")
 
     if all(value is not None for value in (ht, vat, ttc)):
 
