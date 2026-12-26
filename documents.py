@@ -104,6 +104,213 @@ def analyser_document(nom, texte):
     }
 
 
+
+def fiche_adminflow(titre, champs, statut=""):
+    from html import escape
+    from datetime import date
+
+    def valeur(v, genre):
+        if pd.isna(v) or str(v).strip() == "":
+            return "—"
+        if genre == "montant":
+            return f"{float(v):,.2f}".replace(",", " ").replace(".", ",")
+        if genre == "date":
+            try:
+                return date.fromisoformat(str(v)).strftime("%d/%m/%Y")
+            except ValueError:
+                pass
+        return str(v)
+
+    elements = []
+    for label, v, genre in champs:
+        classe = "afdoc-money" if genre == "montant" else ""
+        elements.append(
+            f'<div class="afdoc-cell {classe}">'
+            f'<dt>{escape(label)}</dt>'
+            f'<dd>{escape(valeur(v, genre))}</dd></div>'
+        )
+
+    badge = (
+        f'<span class="afdoc-badge">{escape(str(statut))}</span>'
+        if statut else ""
+    )
+
+    st.html("""
+    <style>
+    .afdoc-card {
+        max-width:1100px;
+        margin:4px auto 16px;
+        border:1px solid #dce5eb;
+        border-radius:18px;
+        background:#fff;
+        color:#14263d;
+        overflow:hidden;
+        box-shadow:0 6px 24px rgba(15,35,53,.05);
+        font-family:inherit;
+    }
+    .afdoc-head {
+        display:flex;
+        flex-wrap:wrap;
+        gap:12px;
+        align-items:center;
+        justify-content:space-between;
+        background:#f0f7f6;
+        padding:16px 20px;
+        border-bottom:1px solid #dce5eb;
+    }
+    .afdoc-title {
+        font-weight:700;
+        font-size:17px;
+        overflow-wrap:anywhere;
+        min-width:0;
+        flex:1 1 200px;
+    }
+    .afdoc-badge {
+        color:#05634c;
+        background:#d9f3e8;
+        padding:5px 12px;
+        border-radius:24px;
+        font-size:13px;
+        font-weight:700;
+    }
+    .afdoc-grid {
+        display:grid;
+        grid-template-columns:repeat(
+            auto-fit,minmax(min(205px,100%),1fr)
+        );
+        gap:1px;
+        background:#e4eaef;
+        margin:0;
+    }
+    .afdoc-cell {
+        padding:13px 17px;
+        min-width:0;
+        background:#fff;
+    }
+    .afdoc-cell dt {
+        color:#526579;
+        font-size:12px;
+        font-weight:600;
+        margin:0 0 5px;
+    }
+    .afdoc-cell dd {
+        margin:0;
+        color:#14263d;
+        font-size:15px;
+        line-height:1.45;
+        font-weight:600;
+        overflow-wrap:anywhere;
+    }
+    .afdoc-money {
+        background:#f5faf9;
+    }
+    .afdoc-money dd {
+        color:#087b69;
+        font-size:20px;
+        font-variant-numeric:tabular-nums;
+    }
+    </style>
+    """ + f"""
+    <section class="afdoc-card">
+      <div class="afdoc-head">
+        <div class="afdoc-title">{escape(str(titre))}</div>{badge}
+      </div>
+      <dl class="afdoc-grid">{''.join(elements)}</dl>
+    </section>
+    """)
+
+
+def editer_fiches_adminflow(df, identifiant):
+
+    resultat = df.copy().reset_index(drop=True)
+
+    champs = [
+        ("emetteur", "Émetteur / fournisseur", "texte"),
+        ("client", "Entreprise cliente", "texte"),
+        ("numero_facture", "N° facture", "texte"),
+        ("numero_document", "N° document", "texte"),
+        ("date_document", "Date", "date"),
+        ("echeance", "Échéance", "date"),
+        ("validite", "Validité", "date"),
+        ("reference", "Référence intervention", "texte"),
+        ("montant", "Montant HT", "montant"),
+        ("tva", "TVA", "montant"),
+        ("total_ttc", "Total TTC", "montant"),
+        ("montant_du", "Montant dû", "montant"),
+        ("devise", "Devise", "texte"),
+        ("lecture", "Mode de lecture", "texte"),
+        ("indice_initial", "Indice initial", "texte"),
+    ]
+
+    for i, original in df.reset_index(drop=True).iterrows():
+
+        apercu = st.container()
+        prefixe = f"afdoc_v105_{identifiant}_{i}_"
+        titre = str(original["document"])
+
+        with st.expander("Corriger les informations" + (
+            f" · Document {i+1}" if len(df) > 1 else ""
+        )):
+
+            choix = (
+                original["type"]
+                if original["type"] in TYPES
+                else "À identifier"
+            )
+
+            resultat.at[i, "type"] = st.selectbox(
+                "Type de document",
+                TYPES,
+                index=TYPES.index(choix),
+                key=prefixe+"type"
+            )
+
+            cols = st.columns(2)
+
+            champs_modifiables = [
+                x for x in champs
+                if x[0] not in ("lecture", "indice_initial")
+            ]
+
+            for j, (cle, label, genre) in enumerate(
+                champs_modifiables
+            ):
+                v = original[cle]
+                col = cols[j % 2]
+
+                if genre == "montant":
+                    nv = col.number_input(
+                        label,
+                        value=None if pd.isna(v) else float(v),
+                        step=0.01,
+                        format="%.2f",
+                        key=prefixe+cle
+                    )
+                else:
+                    nv = col.text_input(
+                        label + (
+                            " (AAAA-MM-JJ)"
+                            if genre == "date" else ""
+                        ),
+                        value="" if pd.isna(v) else str(v),
+                        key=prefixe+cle
+                    )
+
+                resultat.at[i, cle] = nv
+
+        with apercu:
+            fiche_adminflow(
+                titre,
+                [
+                    (label, resultat.at[i, cle], genre)
+                    for cle, label, genre in champs
+                ],
+                resultat.at[i, "type"]
+            )
+
+    return resultat
+
+
 def afficher_documents():
 
     st.markdown("""
@@ -288,8 +495,7 @@ def afficher_documents():
     st.subheader("Résultats de l'extraction")
 
     st.caption(
-        "Vérifiez et corrigez les informations directement "
-        "dans le tableau avant de les exporter."
+        "Vérifiez les fiches et corrigez les informations avant export."
     )
 
     df = pd.DataFrame(resultats)
@@ -305,57 +511,7 @@ def afficher_documents():
         ("|".join(empreintes) + str(forcer_ocr)).encode()
     ).hexdigest()
 
-    resultat = st.data_editor(
-        df,
-        hide_index=True,
-        use_container_width=True,
-        disabled=[
-            "document",
-            "lecture",
-            "indice_initial"
-        ],
-        key=f"document_editor_{identifiant}",
-        column_config={
-            "lecture": st.column_config.TextColumn(
-                "Mode de lecture"
-            ),
-            "document": st.column_config.TextColumn(
-                "Document source"
-            ),
-            "type": st.column_config.SelectboxColumn(
-                "Type de document",
-                options=TYPES,
-                required=True
-            ),
-            "reference": st.column_config.TextColumn(
-                "Référence intervention"
-            ),
-            "client": st.column_config.TextColumn(
-                "Entreprise cliente"
-            ),
-            "montant": st.column_config.NumberColumn(
-                "Montant HT",
-                format="%.2f"
-            ),
-            "tva": st.column_config.NumberColumn(
-                "TVA", format="%.2f"
-            ),
-            "total_ttc": st.column_config.NumberColumn(
-                "Total TTC", format="%.2f"
-            ),
-            "montant_du": st.column_config.NumberColumn(
-                "Montant dû", format="%.2f"
-            ),
-            "numero_document": "N° document",
-            "numero_facture": "N° facture",
-            "emetteur": "Émetteur / fournisseur",
-            "date_document": "Date (AAAA-MM-JJ)",
-            "echeance": "Échéance (AAAA-MM-JJ)",
-            "validite": "Validité (AAAA-MM-JJ)",
-            "devise": "Devise",
-            "indice_initial": "Indice initial"
-        }
-    )
+    resultat = editer_fiches_adminflow(df, identifiant)
 
     with st.expander("Consulter le texte extrait des documents"):
 
@@ -370,7 +526,7 @@ def afficher_documents():
 
     st.caption(
         "Vérifiez les types et les informations "
-        "dans le tableau précédent. Les classements "
+        "dans les fiches précédentes. Les classements "
         "sont des suggestions, pas des déplacements "
         "automatiques de fichiers."
     )
@@ -414,24 +570,18 @@ def afficher_documents():
 
         z.metric("Avec signalement", flagged)
 
-        st.dataframe(
-
-            catalogue[[
-                "document",
-                "type",
-                "emetteur",
-                "date_document",
-                "echeance",
-                "validite",
-                "classement",
-                "alertes"
-            ]],
-
-            hide_index=True,
-
-            use_container_width=True
-
-        )
+        for row in catalogue.to_dict("records"):
+            fiche_adminflow(
+                row["document"],
+                [
+                    ("Classement suggéré", row["classement"], "texte"),
+                    ("Émetteur / fournisseur", row["emetteur"], "texte"),
+                    ("Date", row["date_document"], "date"),
+                    ("Échéance", row["echeance"], "date"),
+                    ("Validité", row["validite"], "date")
+                ],
+                row["type"]
+            )
 
         for row in catalogue.to_dict("records"):
 
